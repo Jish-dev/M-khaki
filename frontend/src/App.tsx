@@ -1,0 +1,82 @@
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Link,
+} from "react-router-dom";
+
+import { Shield, ArrowLeft } from "lucide-react";
+
+import MainLayout from "./layouts/MainLayout";
+import Dashboard from "./pages/Dashboard";
+import { navigation } from "./config/navigation";
+import Mission150 from "./pages/Mission150";
+function PendingPage({ title }: { title: string }) {
+  return (
+    <div className="flex min-h-[65vh] flex-col items-center justify-center text-center">
+
+      <Shield
+        size={64}
+        strokeWidth={1.2}
+        className="mb-6 text-khaki"
+      />
+
+      <h1 className="font-heading text-4xl font-bold text-khaki">
+        {title}
+      </h1>
+
+      <p className="mt-3 text-sm text-muted">
+        This module is under development.
+      </p>
+
+      <Link
+        to="/"
+        className="mt-6 flex items-center gap-2 rounded-lg bg-military px-5 py-3 text-sm"
+      >
+        <ArrowLeft size={16} />
+        Command Centre
+      </Link>
+
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+
+      <Routes>
+
+        <Route element={<MainLayout />}>
+
+          <Route index element={<Dashboard />} />
+
+          {navigation
+            .filter((item) => item.path !== "/")
+            .map((item) => (
+              <Route
+                key={item.path}
+                path={item.path}
+                element={
+                  <PendingPage title={item.name} />
+                }
+              />
+            ))}
+
+          <Route
+            path="*"
+            element={<PendingPage title="Page Not Found" />}
+          />
+
+          <Route
+            path="mission"
+            element={<Mission150 />}
+          />
+
+        </Route>
+
+      </Routes>
+
+    </BrowserRouter>
+  );
+}
