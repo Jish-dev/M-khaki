@@ -9,8 +9,14 @@ import { Shield, ArrowLeft } from "lucide-react";
 
 import MainLayout from "./layouts/MainLayout";
 import Dashboard from "./pages/Dashboard";
-import { navigation } from "./config/navigation";
 import Mission150 from "./pages/Mission150";
+
+import { navigation } from "./config/navigation";
+
+// ========================================
+// PENDING PAGE
+// ========================================
+
 function PendingPage({ title }: { title: string }) {
   return (
     <div className="flex min-h-[65vh] flex-col items-center justify-center text-center">
@@ -41,18 +47,39 @@ function PendingPage({ title }: { title: string }) {
   );
 }
 
+// ========================================
+// APPLICATION ROUTES
+// ========================================
+
 export default function App() {
   return (
     <BrowserRouter>
-
       <Routes>
 
         <Route element={<MainLayout />}>
 
-          <Route index element={<Dashboard />} />
+          {/* COMMAND CENTRE */}
+
+          <Route
+            index
+            element={<Dashboard />}
+          />
+
+          {/* MISSION 150 */}
+
+          <Route
+            path="mission"
+            element={<Mission150 />}
+          />
+
+          {/* UPCOMING MODULES */}
 
           {navigation
-            .filter((item) => item.path !== "/")
+            .filter(
+              (item) =>
+                item.path !== "/" &&
+                item.path !== "/mission"
+            )
             .map((item) => (
               <Route
                 key={item.path}
@@ -63,20 +90,18 @@ export default function App() {
               />
             ))}
 
-          <Route
-            path="*"
-            element={<PendingPage title="Page Not Found" />}
-          />
+          {/* PAGE NOT FOUND */}
 
           <Route
-            path="mission"
-            element={<Mission150 />}
+            path="*"
+            element={
+              <PendingPage title="Page Not Found" />
+            }
           />
 
         </Route>
 
       </Routes>
-
     </BrowserRouter>
   );
 }
