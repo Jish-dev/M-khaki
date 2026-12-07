@@ -292,4 +292,6 @@ export const topicFilterSchema = z.object({
     .min(1)
     .max(100)
     .default(20),
+
+  examType: z.enum(["CPO", "APB"]).optional(),
 });

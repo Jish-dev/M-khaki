@@ -182,8 +182,8 @@ export const getAdminContentOverview = async (
           publishingPercentage:
             totalTopics > 0
               ? Math.round(
-                  (publishedTopics / totalTopics) * 100
-                )
+                (publishedTopics / totalTopics) * 100
+              )
               : 0,
         },
 
@@ -389,6 +389,10 @@ export const getAdminTopics = async (
       filter.difficulty = query.difficulty;
     }
 
+    if (query.examType) {
+      filter.examTypes = query.examType;
+    }
+    
     if (query.search) {
       const search = new RegExp(
         escapeRegex(query.search),
@@ -565,9 +569,9 @@ export const updateAdminTopic = async (
 
             ...(requiresVerification
               ? {
-                  status: "draft",
-                  verificationStatus: "pending",
-                }
+                status: "draft",
+                verificationStatus: "pending",
+              }
               : {}),
           },
         },

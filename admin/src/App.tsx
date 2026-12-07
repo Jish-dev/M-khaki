@@ -1,94 +1,173 @@
 import {
-  BrowserRouter,
-  Routes,
-  Route,
+  createBrowserRouter,
+  RouterProvider,
   Navigate,
+  Outlet,
 } from "react-router-dom";
 
-import AuthProvider from "./context/AuthProvider";
+import AuthProvider from
+  "./context/AuthProvider";
 
-import ProtectedRoute from "./components/auth/ProtectedRoute";
+import ProtectedRoute from
+  "./components/auth/ProtectedRoute";
 
-import AdminLayout from "./layouts/AdminLayout";
+import AdminLayout from
+  "./layouts/AdminLayout";
 
 import Login from "./pages/Login";
 
 import Dashboard from "./pages/Dashboard";
 
-import PendingPage from "./pages/PendingPage";
+import Subjects from "./pages/Subjects";
+
+import Topics from "./pages/Topics";
+
+import LessonStudio from
+  "./pages/LessonStudio";
+
+import LessonEditor from
+  "./pages/LessonEditor";
+
+import Verification from
+  "./pages/Verification";
+
+import ContentReview from
+  "./pages/ContentReview";
+
+import PendingPage from
+  "./pages/PendingPage";
 
 import {
   adminNavigation,
 } from "./config/navigation";
 
-export default function App() {
+// ========================================
+// ROOT LAYOUT
+// ========================================
+
+function RootLayout() {
   return (
-    <BrowserRouter>
+    <AuthProvider>
 
-      <AuthProvider>
+      <Outlet />
 
-        <Routes>
+    </AuthProvider>
+  );
+}
 
-          {/* PUBLIC ROUTES */}
+// ========================================
+// ROUTER
+// ========================================
 
-          <Route
-            path="/login"
-            element={<Login />}
-          />
+const router = createBrowserRouter([
+  {
+    element: <RootLayout />,
 
-          {/* PROTECTED ADMIN ROUTES */}
+    children: [
+      {
+        path: "/login",
+        element: <Login />,
+      },
 
-          <Route
-            element={<ProtectedRoute />}
-          >
+      {
+        element: <ProtectedRoute />,
 
-            <Route
-              element={<AdminLayout />}
-            >
+        children: [
+          {
+            element: <AdminLayout />,
 
-              <Route
-                index
-                element={<Dashboard />}
-              />
+            children: [
+              {
+                index: true,
+                element: <Dashboard />,
+              },
 
-              {adminNavigation
+              {
+                path: "subjects",
+                element: <Subjects />,
+              },
+
+              {
+                path: "topics",
+                element: <Topics />,
+              },
+
+              {
+                path: "lessons",
+                element: <LessonStudio />,
+              },
+
+              {
+                path: "topics/:topicId/lesson",
+                element: <LessonEditor />,
+              },
+
+              // ========================================
+              // VERIFICATION MODULE
+              // ========================================
+
+              {
+                path: "verification",
+                element: <Verification />,
+              },
+
+              {
+                path: "verification/:topicId",
+                element: <ContentReview />,
+              },
+
+              // ========================================
+              // FUTURE MODULES
+              // ========================================
+
+              ...adminNavigation
                 .filter(
                   (item) =>
-                    item.path !== "/"
+                    ![
+                      "/",
+                      "/subjects",
+                      "/topics",
+                      "/lessons",
+                      "/verification",
+                    ].includes(item.path)
                 )
-                .map((item) => (
-                  <Route
-                    key={item.path}
-                    path={item.path.replace(
-                      /^\//,
-                      ""
-                    )}
-                    element={
-                      <PendingPage
-                        title={item.name}
-                      />
-                    }
-                  />
-                ))}
+                .map((item) => ({
+                  path: item.path.replace(
+                    /^\//,
+                    ""
+                  ),
 
-              <Route
-                path="*"
-                element={
+                  element: (
+                    <PendingPage
+                      title={item.name}
+                    />
+                  ),
+                })),
+
+              // ========================================
+              // FALLBACK
+              // ========================================
+
+              {
+                path: "*",
+
+                element: (
                   <Navigate
                     to="/"
                     replace
                   />
-                }
-              />
+                ),
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+]);
 
-            </Route>
-
-          </Route>
-
-        </Routes>
-
-      </AuthProvider>
-
-    </BrowserRouter>
+export default function App() {
+  return (
+    <RouterProvider router={router} />
   );
 }
