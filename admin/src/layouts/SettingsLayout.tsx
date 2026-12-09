@@ -1,4 +1,3 @@
-
 import {
   Outlet,
   useLocation,
@@ -29,8 +28,17 @@ export default function SettingsLayout() {
         item.path === location.pathname
     ) ?? settingsItems[0];
 
+  // ========================================
+  // SECTION HEADER VISIBILITY
+  // ========================================
+
+  const hideSectionHeader =
+    location.pathname.replace(/\/+$/, "") ===
+    "/settings/admin-account";
+
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-6 pb-8">
+
       {/* PAGE HEADER */}
 
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -84,20 +92,24 @@ export default function SettingsLayout() {
       {/* SETTINGS GRID */}
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[245px_minmax(0,1fr)] xl:grid-cols-[265px_minmax(0,1fr)]">
+
         <SettingsSidebar />
 
         <main className="min-w-0 space-y-5">
+
           {/* SECTION HEADER */}
 
-          <div>
-            <h2 className="font-heading text-3xl font-semibold tracking-wide text-[#F5F1E7]">
-              {activeItem.label}
-            </h2>
+          {!hideSectionHeader && (
+            <div>
+              <h2 className="font-heading text-3xl font-semibold tracking-wide text-[#F5F1E7]">
+                {activeItem.label}
+              </h2>
 
-            <p className="mt-1 text-sm text-[#9CA394]">
-              {activeItem.description}
-            </p>
-          </div>
+              <p className="mt-1 text-sm text-[#9CA394]">
+                {activeItem.description}
+              </p>
+            </div>
+          )}
 
           {/* NESTED SETTINGS PAGE */}
 
@@ -118,6 +130,7 @@ export default function SettingsLayout() {
           >
             <Outlet />
           </motion.div>
+
         </main>
       </div>
     </div>

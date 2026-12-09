@@ -58,6 +58,8 @@ import BulkImport from "./pages/BulkImport";
 
 import PendingPage from "./pages/PendingPage";
 
+import AccountSettings from
+  "./pages/settings/AccountSettings";
 // ========================================
 // SETTINGS
 // ========================================
@@ -87,6 +89,7 @@ function RootLayout() {
     </AuthProvider>
   );
 }
+
 
 // ========================================
 // IMPLEMENTED ROUTES
@@ -246,9 +249,11 @@ const router = createBrowserRouter([
 
                   // ADMIN ACCOUNT SETTINGS
 
+                  // ADMIN ACCOUNT SETTINGS
+
                   {
                     path: "admin-account",
-                    element: <SettingsPending />,
+                    element: <AccountSettings />,
                   },
 
                   // STUDENT ACCOUNT MANAGEMENT
