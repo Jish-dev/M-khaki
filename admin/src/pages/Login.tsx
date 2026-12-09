@@ -227,7 +227,7 @@ export default function Login() {
 
                 <Mail
                   size={18}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted z-10"
                 />
 
                 <input
@@ -241,7 +241,7 @@ export default function Login() {
                   autoComplete="username"
                   required
                   disabled={submitting}
-                  className="admin-input pl-12"
+                  className="admin-input w-full pl-[48px]! pr-4!"
                 />
 
               </div>
@@ -261,16 +261,12 @@ export default function Login() {
 
                 <LockKeyhole
                   size={18}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted z-10"
                 />
 
                 <input
                   id="admin-password"
-                  type={
-                    showPassword
-                      ? "text"
-                      : "password"
-                  }
+                  type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(event) =>
                     setPassword(event.target.value)
@@ -279,7 +275,7 @@ export default function Login() {
                   autoComplete="current-password"
                   required
                   disabled={submitting}
-                  className="admin-input pl-12 pr-12"
+                  className="admin-input w-full pl-[48px]! pr-[48px]!"
                 />
 
                 <button
@@ -290,11 +286,9 @@ export default function Login() {
                       : "Show password"
                   }
                   onClick={() =>
-                    setShowPassword(
-                      !showPassword
-                    )
+                    setShowPassword((previous) => !previous)
                   }
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-khaki"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-khaki z-10 flex items-center justify-center"
                 >
                   {showPassword ? (
                     <EyeOff size={18} />

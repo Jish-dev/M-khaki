@@ -41,6 +41,9 @@ import {
   adminNavigation,
 } from "./config/navigation";
 
+import MithraAI from "./pages/MithraAI";
+import SourceLibrary from "./pages/SourceLibrary";
+import BulkImport from "./pages/BulkImport";
 // ========================================
 // ROOT LAYOUT
 // ========================================
@@ -115,6 +118,18 @@ const router = createBrowserRouter([
                 path: "verification/:topicId",
                 element: <ContentReview />,
               },
+              {
+                path: "mithra",
+                element: <MithraAI />,
+              },
+              {
+                path: "sources",
+                element: <SourceLibrary />,
+              },
+              {
+                path: "bulk-import",
+                element: <BulkImport />,
+              },
 
               // ========================================
               // FUTURE MODULES
@@ -129,19 +144,13 @@ const router = createBrowserRouter([
                       "/topics",
                       "/lessons",
                       "/verification",
+                      "/mithra",
+                      "/sources",
                     ].includes(item.path)
                 )
                 .map((item) => ({
-                  path: item.path.replace(
-                    /^\//,
-                    ""
-                  ),
-
-                  element: (
-                    <PendingPage
-                      title={item.name}
-                    />
-                  ),
+                  path: item.path.replace(/^\//, ""),
+                  element: <PendingPage title={item.name} />,
                 })),
 
               // ========================================

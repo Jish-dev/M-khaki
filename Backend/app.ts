@@ -23,7 +23,9 @@ import subjectRoutes from "./src/routes/subjectRoutes.js";
 import topicRoutes from "./src/routes/topicRoutes.js";
 import learningRoutes from "./src/routes/learningRoutes.js";
 import adminContentRoutes from "./src/routes/adminContentRoutes.js";
-
+import aiRoutes from "./src/routes/aiRoutes.js";
+import sourceRoutes from "./src/routes/sourceRoutes.js";
+import bulkImportRoutes from "./src/routes/bulkImportRoutes.js";
 // ========================================
 // EXPRESS APPLICATION
 // ========================================
@@ -116,7 +118,7 @@ const apiLimiter = rateLimit({
 });
 
 app.use("/api", apiLimiter);
-
+app.use("/api/v1/admin/sources", sourceRoutes);
 // ========================================
 // ROOT ROUTE
 // ========================================
@@ -163,6 +165,10 @@ app.use(
   authRoutes
 );
 
+app.use(
+  "/api/v1/admin/ai",
+  aiRoutes
+);
 // ========================================
 // MISSION 150 ROUTES
 // ========================================
@@ -202,6 +208,11 @@ app.use(
 app.use(
   "/api/v1/admin/content",
   adminContentRoutes
+);
+
+app.use(
+  "/api/v1/admin/import",
+  bulkImportRoutes
 );
 
 // ========================================

@@ -7,6 +7,7 @@ import {
   Bot,
   LibraryBig,
   Settings,
+  FileJson
 } from "lucide-react";
 
 export const adminNavigation = [
@@ -35,6 +36,13 @@ export const adminNavigation = [
     name: "Lesson Studio",
     path: "/lessons",
     icon: FilePenLine,
+    group: "Content Management",
+  },
+
+  {
+    name: "Bulk Import",
+    path: "/bulk-import",
+    icon: FileJson,
     group: "Content Management",
   },
 
