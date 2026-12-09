@@ -44,6 +44,9 @@ import type {
 
 import axios from "axios";
 
+import usePlatformSettings from "../hooks/usePlatformSettings";
+import { formatPlatformDate } from "../utils/platformDate";
+
 import {
   getMissionPlans,
   getMissionProgress,
@@ -203,18 +206,6 @@ const TASK_LABELS = {
 // ========================================
 // HELPERS
 // ========================================
-
-const formatDate = (date: string) => {
-  return new Intl.DateTimeFormat(
-    "en-GB",
-    {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "Asia/Kolkata",
-    }
-  ).format(new Date(date));
-};
 
 const formatDuration = (
   minutes: number
@@ -438,6 +429,11 @@ function TaskCard({
 // ========================================
 
 export default function Mission150() {
+
+  const { branding, regional } = usePlatformSettings();
+
+  const formatDate = (date: string) =>
+    formatPlatformDate(date, regional.dateFormat, regional.timezone);
 
   const [plans, setPlans] =
     useState<StudyPlan[]>([]);
@@ -945,9 +941,11 @@ export default function Mission150() {
             </span>
           </h1>
 
-          <p className="mt-3 font-malayalam text-sm leading-relaxed text-[#C3B091] sm:text-lg">
-            കാക്കിക്കുപ്പായത്തിലേക്കൊരു യാത്ര
-          </p>
+          {branding.taglineMl && (
+            <p className="mt-3 font-malayalam text-sm leading-relaxed text-[#C3B091] sm:text-lg">
+              {branding.taglineMl}
+            </p>
+          )}
 
           <p className="mt-2 max-w-xl text-xs leading-relaxed text-[#9CA394] sm:text-sm">
             Every day is a step closer to the uniform.
@@ -1752,7 +1750,8 @@ export default function Mission150() {
         </p>
 
         <p className="mt-2 text-[10px] text-[#9CA394]">
-          MISSION KHAKI — The Road to the Uniform.
+          {branding.applicationName}
+          {branding.tagline && ` — ${branding.tagline}`}
         </p>
 
       </footer>

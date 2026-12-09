@@ -5,6 +5,7 @@ import type {
 } from "express";
 
 import { z } from "zod";
+
 import User from "../models/User.js";
 
 import {
@@ -28,7 +29,12 @@ const loginSchema = z.object({
   password: z
     .string()
     .min(1)
-    .max(128),
+    .max(128)
+    .refine(
+      (value) =>
+        Buffer.byteLength(value, "utf8") <= 72,
+      "Password exceeds the maximum supported length."
+    ),
 
   role: z.enum([
     "student",
@@ -47,6 +53,10 @@ export const login = async (
   next: NextFunction
 ): Promise<void> => {
   try {
+    // ----------------------------------------
+    // VALIDATE LOGIN REQUEST
+    // ----------------------------------------
+
     const result = loginSchema.safeParse(
       req.body
     );
@@ -67,6 +77,10 @@ export const login = async (
       role,
     } = result.data;
 
+    // ----------------------------------------
+    // FIND USER ACCOUNT
+    // ----------------------------------------
+
     const user = await User.findOne({
       email,
     }).select("+password");
@@ -84,6 +98,10 @@ export const login = async (
       return;
     }
 
+    // ----------------------------------------
+    // VERIFY PASSWORD
+    // ----------------------------------------
+
     const passwordValid =
       await user.comparePassword(password);
 
@@ -96,14 +114,92 @@ export const login = async (
       return;
     }
 
-    user.lastLogin = new Date();
+    // ----------------------------------------
+    // VALIDATE TOKEN VERSION
+    // ----------------------------------------
 
-    await user.save();
+    const tokenVersion =
+      user.tokenVersion ?? 0;
+
+    if (
+      !Number.isSafeInteger(tokenVersion) ||
+      tokenVersion < 0
+    ) {
+      next(
+        new Error(
+          "Invalid account token version"
+        )
+      );
+
+      return;
+    }
+
+    // ----------------------------------------
+    // UPDATE LAST LOGIN SECURELY
+    // ----------------------------------------
+
+    const authenticatedUser =
+      await User.findOneAndUpdate(
+        {
+          _id: user._id,
+
+          email: user.email,
+
+          role: user.role,
+
+          isActive: true,
+
+          password: user.password,
+
+          ...(tokenVersion === 0
+            ? {
+                $or: [
+                  { tokenVersion: 0 },
+                  {
+                    tokenVersion: {
+                      $exists: false,
+                    },
+                  },
+                ],
+              }
+            : {
+                tokenVersion,
+              }),
+        },
+        {
+          $set: {
+            lastLogin: new Date(),
+          },
+        },
+        {
+          returnDocument: "after",
+          runValidators: true,
+        }
+      );
+
+    if (!authenticatedUser) {
+      res.status(401).json({
+        success: false,
+        message:
+          "Account details have changed. Please log in again.",
+      });
+
+      return;
+    }
+
+    // ----------------------------------------
+    // GENERATE VERSIONED JWT TOKEN
+    // ----------------------------------------
 
     const token = generateToken(
-      String(user._id),
-      user.role
+      String(authenticatedUser._id),
+      authenticatedUser.role,
+      tokenVersion
     );
+
+    // ----------------------------------------
+    // LOGIN RESPONSE
+    // ----------------------------------------
 
     res.status(200).json({
       success: true,
@@ -112,11 +208,12 @@ export const login = async (
       token,
 
       user: {
-        id: String(user._id),
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        profileImage: user.profileImage,
+        id: String(authenticatedUser._id),
+        name: authenticatedUser.name,
+        email: authenticatedUser.email,
+        role: authenticatedUser.role,
+        profileImage:
+          authenticatedUser.profileImage,
       },
     });
   } catch (error) {
@@ -135,8 +232,29 @@ export const getMe = async (
   next: NextFunction
 ): Promise<void> => {
   try {
-    const user = await User.findById(
-      req.user?.id
+    // ----------------------------------------
+    // VALIDATE AUTHENTICATION
+    // ----------------------------------------
+
+    if (!req.user) {
+      res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+
+      return;
+    }
+
+    // ----------------------------------------
+    // GET CURRENT USER
+    // ----------------------------------------
+
+    const user = await User.findOne({
+      _id: req.user.id,
+      isActive: true,
+      role: req.user.role,
+    }).select(
+      "name email role profileImage lastLogin"
     );
 
     if (!user) {
@@ -147,6 +265,10 @@ export const getMe = async (
 
       return;
     }
+
+    // ----------------------------------------
+    // SAFE USER RESPONSE
+    // ----------------------------------------
 
     res.status(200).json({
       success: true,

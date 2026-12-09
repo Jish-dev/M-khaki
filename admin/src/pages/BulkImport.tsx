@@ -1,4 +1,3 @@
-
 import { useEffect } from "react";
 
 import { useBlocker } from "react-router-dom";
@@ -358,6 +357,16 @@ export default function BulkImport() {
                 busy={importer.busy}
                 executionUncertain={
                   importer.executionUncertain
+                }
+                comparisonApprovals={
+                  importer.comparisonApprovals
+                }
+                reviewToken={importer.reviewToken}
+                onApproveReplacement={
+                  importer.approveReplacement
+                }
+                onRevokeApproval={
+                  importer.revokeApproval
                 }
                 onModeChange={importer.updateMode}
                 onToggleRow={importer.toggleRow}

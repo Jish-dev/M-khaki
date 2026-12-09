@@ -1,10 +1,7 @@
-import {
-  useState,
-} from "react";
 
-import type {
-  FormEvent,
-} from "react";
+import { useState } from "react";
+
+import type { FormEvent } from "react";
 
 import {
   Navigate,
@@ -30,9 +27,16 @@ import BrandLogo from "../components/BrandLogo";
 
 import { useAuth } from "../hooks/useAuth";
 
+import usePlatformSettings from
+  "../hooks/usePlatformSettings";
+
 import {
   getApiError,
 } from "../services/api";
+
+// ========================================
+// ADMIN LOGIN
+// ========================================
 
 export default function Login() {
   const navigate = useNavigate();
@@ -42,6 +46,16 @@ export default function Login() {
     loading,
     isAuthenticated,
   } = useAuth();
+
+  // GLOBAL PLATFORM BRANDING
+
+  const { branding } = usePlatformSettings();
+
+  const currentYear = new Date().getFullYear();
+
+  // ========================================
+  // FORM STATE
+  // ========================================
 
   const [email, setEmail] =
     useState("");
@@ -57,6 +71,10 @@ export default function Login() {
 
   const [error, setError] =
     useState("");
+
+  // ========================================
+  // LOGIN SUBMISSION
+  // ========================================
 
   const handleSubmit = async (
     event: FormEvent<HTMLFormElement>
@@ -89,6 +107,10 @@ export default function Login() {
     }
   };
 
+  // ========================================
+  // AUTHENTICATION LOADING
+  // ========================================
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -103,6 +125,10 @@ export default function Login() {
     return <Navigate to="/" replace />;
   }
 
+  // ========================================
+  // LOGIN PAGE
+  // ========================================
+
   return (
     <main className="min-h-screen bg-olive grid lg:grid-cols-2">
 
@@ -110,17 +136,25 @@ export default function Login() {
 
       <section className="hidden lg:flex relative overflow-hidden bg-military flex-col items-center justify-center p-12">
 
+        {/* BACKGROUND PATTERN */}
+
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_center,#C3B091_1px,transparent_1px)] bg-size-[24px_24px]" />
 
-        <div className="absolute top-8 left-8">
+        {/* BRAND LOGO */}
+
+        <div className="absolute top-8 left-8 right-8">
           <BrandLogo />
         </div>
+
+        {/* MAIN BRAND IDENTITY */}
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative text-center"
+          className="relative text-center w-full min-w-0"
         >
+
+          {/* SHIELD EMBLEM */}
 
           <div className="relative mx-auto w-48 h-48 flex items-center justify-center">
 
@@ -139,19 +173,31 @@ export default function Login() {
 
           </div>
 
-          <h1 className="font-heading text-7xl font-bold tracking-wide">
-            MISSION KHAKI
+          {/* DYNAMIC APPLICATION NAME */}
+
+          <h1 className="font-heading text-7xl font-bold tracking-wide wrap-break-word">
+            {branding.applicationName}
           </h1>
 
-          <p className="text-khaki text-sm tracking-[0.3em] mt-3">
-            THE ROAD TO THE UNIFORM
-          </p>
+          {/* DYNAMIC ENGLISH TAGLINE */}
 
-          <p className="font-malayalam text-lg mt-8 text-cream/80">
-            കാക്കിക്കുപ്പായത്തിലേക്കൊരു യാത്ര
-          </p>
+          {branding.tagline && (
+            <p className="text-khaki text-sm tracking-[0.3em] mt-3 uppercase wrap-break-word">
+              {branding.tagline}
+            </p>
+          )}
+
+          {/* DYNAMIC MALAYALAM TAGLINE */}
+
+          {branding.taglineMl && (
+            <p className="font-malayalam text-lg mt-8 text-cream/80 wrap-break-word">
+              {branding.taglineMl}
+            </p>
+          )}
 
         </motion.div>
+
+        {/* BRAND VALUES */}
 
         <div className="absolute bottom-8 text-xs tracking-widest text-khaki">
           DISCIPLINE • DEDICATION • SUCCESS
@@ -159,7 +205,7 @@ export default function Login() {
 
       </section>
 
-      {/* LOGIN FORM */}
+      {/* LOGIN FORM PANEL */}
 
       <section className="flex items-center justify-center px-6 py-12">
 
@@ -169,9 +215,13 @@ export default function Login() {
           className="w-full max-w-md"
         >
 
+          {/* MOBILE BRAND LOGO */}
+
           <div className="lg:hidden mb-12">
             <BrandLogo />
           </div>
+
+          {/* ADMIN ACCESS ICON */}
 
           <div className="w-14 h-14 bg-panel border border-military rounded-2xl flex items-center justify-center mb-6">
 
@@ -181,6 +231,8 @@ export default function Login() {
             />
 
           </div>
+
+          {/* LOGIN HEADER */}
 
           <p className="text-xs text-khaki font-semibold tracking-[0.2em] mb-2">
             AUTHORIZED PERSONNEL ONLY
@@ -194,10 +246,14 @@ export default function Login() {
             Sign in to manage your mission.
           </p>
 
+          {/* LOGIN FORM */}
+
           <form
             onSubmit={handleSubmit}
             className="space-y-5"
           >
+
+            {/* ERROR MESSAGE */}
 
             {error && (
               <div
@@ -266,7 +322,11 @@ export default function Login() {
 
                 <input
                   id="admin-password"
-                  type={showPassword ? "text" : "password"}
+                  type={
+                    showPassword
+                      ? "text"
+                      : "password"
+                  }
                   value={password}
                   onChange={(event) =>
                     setPassword(event.target.value)
@@ -286,7 +346,9 @@ export default function Login() {
                       : "Show password"
                   }
                   onClick={() =>
-                    setShowPassword((previous) => !previous)
+                    setShowPassword(
+                      (previous) => !previous
+                    )
                   }
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-muted hover:text-khaki z-10 flex items-center justify-center"
                 >
@@ -300,7 +362,7 @@ export default function Login() {
               </div>
             </div>
 
-            {/* SUBMIT */}
+            {/* SUBMIT BUTTON */}
 
             <button
               type="submit"
@@ -327,6 +389,8 @@ export default function Login() {
 
           </form>
 
+          {/* AUTHENTICATION LABEL */}
+
           <div className="flex items-center justify-center gap-2 text-xs text-muted mt-8">
 
             <LockKeyhole size={13} />
@@ -335,14 +399,16 @@ export default function Login() {
 
           </div>
 
+          {/* DYNAMIC BRAND FOOTER */}
+
           <div className="border-t border-military mt-10 pt-5 text-center">
 
-            <p className="text-xs text-muted">
-              MISSION KHAKI © 2026
+            <p className="text-xs text-muted wrap-break-word">
+              {branding.applicationName} © {currentYear}
             </p>
 
             <p className="text-[10px] tracking-widest text-khaki/60 mt-2">
-              EST. 2026 | TARGET 2027
+              EST. {branding.establishedYear} | TARGET 2027
             </p>
 
           </div>

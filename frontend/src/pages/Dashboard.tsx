@@ -21,11 +21,12 @@ import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 
 import useDashboard from "../hooks/useDashboard";
+import usePlatformSettings from "../hooks/usePlatformSettings";
+import { formatPlatformDate } from "../utils/platformDate";
 
 import {
   getSubjectName,
   formatDuration,
-  formatDashboardDate,
 } from "../utils/dashboardHelpers";
 
 // ========================================
@@ -90,6 +91,11 @@ const quickActions = [
 
 export default function Dashboard() {
 
+  const { branding, regional } = usePlatformSettings();
+
+  const formatDashboardDate = (value: string | number | Date | null | undefined) =>
+    formatPlatformDate(value, regional.dateFormat, regional.timezone);
+
   const {
     todayPlan,
     calendar,
@@ -148,7 +154,7 @@ export default function Dashboard() {
       : calendar.status === "ended"
         ? "MISSION SCHEDULE COMPLETED"
         : `MISSION ACTIVE • DAY ${String(calendar.currentDay).padStart(2, "0")} OF ${calendar.totalDays}`
-    : "OPERATION KHAKI • TARGET 2027";
+    : `${branding.applicationName.toUpperCase()} • TARGET 2027`;
 
   // ======================================
   // MAIN UI
@@ -178,8 +184,8 @@ export default function Dashboard() {
 
           <div className="flex items-center justify-between gap-3">
 
-            <p className="text-[10px] font-semibold tracking-[0.2em] text-khaki">
-              OPERATION KHAKI • TARGET 2027
+            <p className="min-w-0 wrap-break-word text-[10px] font-semibold tracking-[0.2em] text-khaki">
+              {branding.applicationName.toUpperCase()} • TARGET 2027
             </p>
 
             <button
@@ -206,9 +212,11 @@ export default function Dashboard() {
             Your mission starts here.
           </h1>
 
-          <p className="mt-3 font-malayalam text-sm leading-relaxed text-cream/80">
-            കാക്കിക്കുപ്പായത്തിലേക്കൊരു യാത്ര
-          </p>
+          {branding.taglineMl && (
+            <p className="mt-3 font-malayalam text-sm leading-relaxed text-cream/80">
+              {branding.taglineMl}
+            </p>
+          )}
 
           <p className="mt-2 text-sm text-cream/60">
             {overview

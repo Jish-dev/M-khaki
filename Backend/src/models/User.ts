@@ -14,6 +14,8 @@ export interface IUser extends Document {
   role: UserRole;
   profileImage: string;
   isActive: boolean;
+  tokenVersion: number;
+  passwordChangedAt?: Date;
   lastLogin?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -64,6 +66,21 @@ const userSchema = new Schema<IUser>(
       default: true,
     },
 
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      required: true,
+      min: 0,
+      validate: {
+        validator: Number.isSafeInteger,
+        message: "Invalid token version.",
+      },
+    },
+
+    passwordChangedAt: {
+      type: Date,
+    },
+
     lastLogin: {
       type: Date,
     },
@@ -80,6 +97,14 @@ const userSchema = new Schema<IUser>(
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) {
     return;
+  }
+
+  if (
+    Buffer.byteLength(this.password, "utf8") > 72
+  ) {
+    throw new Error(
+      "Password exceeds the maximum supported length."
+    );
   }
 
   const salt = await bcrypt.genSalt(12);
@@ -111,6 +136,7 @@ userSchema.methods.comparePassword =
 userSchema.set("toJSON", {
   transform: (_doc, ret) => {
     Reflect.deleteProperty(ret, "password");
+    Reflect.deleteProperty(ret, "tokenVersion");
     Reflect.deleteProperty(ret, "__v");
 
     return ret;

@@ -1,4 +1,3 @@
-
 import {
   useEffect,
   useMemo,
@@ -33,6 +32,9 @@ import {
   getApiError,
 } from "../services/api";
 
+import useImportApprovals from
+  "./useImportApprovals";
+  
 export default function useBulkImport() {
   const [step, setStep] =
     useState<ImportStep>("upload");
@@ -169,12 +171,22 @@ export default function useBulkImport() {
         selectedRows.includes(row.row)
     );
 
+  const approval = useImportApprovals({
+    document,
+    preview,
+    mode,
+    selectedRows,
+    busy,
+    executionUncertain,
+  });
+
   const canImport =
     Boolean(document && preview) &&
     selectedCount > 0 &&
     !busy &&
     !executionUncertain &&
-    step === "preview";
+    step === "preview" &&
+    approval.allApproved;
 
   // ======================================
   // ERROR HELPER
@@ -204,6 +216,7 @@ export default function useBulkImport() {
   // ======================================
 
   function clearImportState() {
+    approval.clearApprovals();
     setDocument(null);
     setFileDetails(null);
     setPreview(null);
@@ -371,6 +384,7 @@ export default function useBulkImport() {
 
     lockRef.current = true;
 
+    approval.clearApprovals();
     setPreviewing(true);
     setError("");
     setNotice("");
@@ -449,7 +463,9 @@ export default function useBulkImport() {
   // ======================================
 
   function updateMode(nextMode: ImportMode) {
-    if (lockRef.current) return;
+    if (lockRef.current || nextMode === mode) return;
+
+    approval.clearApprovals();
 
     setMode(nextMode);
     setError("");
@@ -519,11 +535,25 @@ export default function useBulkImport() {
   async function runImport() {
     if (
       !document ||
-      !canImport ||
+      !preview ||
+      step !== "preview" ||
       lockRef.current
     ) {
       return;
     }
+
+    try {
+      approval.assertCanExecute();
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Conflict review is incomplete."
+      );
+      return;
+    }
+
+    if (!canImport) return;
 
     const confirmation =
       selectedConflictCount > 0
@@ -558,6 +588,7 @@ export default function useBulkImport() {
 
       if (!mountedRef.current) return;
 
+      approval.clearApprovals();
       setResult(data);
       setStep("results");
 
@@ -570,6 +601,7 @@ export default function useBulkImport() {
       // A network failure does not prove
       // that the backend made no changes.
 
+      approval.clearApprovals();
       setExecutionUncertain(true);
 
       setError(
@@ -636,6 +668,8 @@ export default function useBulkImport() {
   function backToUpload() {
     if (lockRef.current) return;
 
+    approval.clearApprovals();
+
     setPreview(null);
     setSelectedRows([]);
     setError("");
@@ -684,6 +718,13 @@ export default function useBulkImport() {
     selectedConflictCount,
     allSelected,
     canImport,
+
+    comparisonApprovals: approval.approvals,
+    approvalSummary: approval.summary,
+    reviewToken: approval.reviewToken,
+    approveReplacement: approval.approveReplacement,
+    revokeApproval: approval.revokeApproval,
+    clearApprovals: approval.clearApprovals,
 
     selectFile,
     generatePreview,

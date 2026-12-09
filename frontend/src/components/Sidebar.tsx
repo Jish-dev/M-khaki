@@ -1,18 +1,40 @@
+
 import { NavLink } from "react-router-dom";
-import { Shield, X } from "lucide-react";
+
+import {
+  Shield,
+  X,
+} from "lucide-react";
+
 import { navigation } from "../config/navigation";
+
+import usePlatformSettings from
+  "../hooks/usePlatformSettings";
+
+// ========================================
+// SIDEBAR PROPS
+// ========================================
 
 interface SidebarProps {
   open: boolean;
   onClose: () => void;
 }
 
+// ========================================
+// STUDENT SIDEBAR
+// ========================================
+
 export default function Sidebar({
   open,
   onClose,
 }: SidebarProps) {
+  const { branding } = usePlatformSettings();
+
   return (
     <>
+
+      {/* MOBILE OVERLAY */}
+
       {open && (
         <div
           className="fixed inset-0 z-40 bg-black/60 lg:hidden"
@@ -29,36 +51,51 @@ export default function Sidebar({
           ${open ? "translate-x-0" : "-translate-x-full"}
         `}
       >
-        {/* Branding */}
+
+        {/* DYNAMIC BRANDING */}
 
         <div className="flex items-center gap-3 px-5 py-7">
+
           <Shield
             size={36}
             className="text-khaki shrink-0"
           />
 
-          <div>
-            <h1 className="font-heading text-2xl font-bold text-khaki leading-none">
-              MISSION KHAKI
+          <div className="min-w-0 flex-1">
+
+            <h1
+              title={branding.applicationName}
+              className="font-heading text-2xl font-bold text-khaki leading-none truncate"
+            >
+              {branding.applicationName}
             </h1>
 
-            <p className="text-[9px] text-muted mt-1 tracking-wider">
-              THE ROAD TO THE UNIFORM
-            </p>
+            {branding.tagline && (
+              <p
+                title={branding.tagline}
+                className="text-[9px] text-muted mt-1 tracking-wider uppercase truncate"
+              >
+                {branding.tagline}
+              </p>
+            )}
+
           </div>
 
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close navigation"
-            className="ml-auto lg:hidden"
+            className="ml-auto shrink-0 lg:hidden"
           >
             <X size={20} />
           </button>
+
         </div>
 
-        {/* Navigation */}
+        {/* NAVIGATION */}
 
         <nav className="flex-1 overflow-y-auto px-3 pb-4">
+
           <p className="px-3 mb-3 text-[10px] font-semibold tracking-widest text-muted">
             WORKSPACE
           </p>
@@ -83,17 +120,24 @@ export default function Sidebar({
                   }`
                 }
               >
-                <Icon size={19} strokeWidth={1.8} />
+
+                <Icon
+                  size={19}
+                  strokeWidth={1.8}
+                />
 
                 <span>{item.name}</span>
+
               </NavLink>
             );
           })}
+
         </nav>
 
-        {/* Footer */}
+        {/* SIDEBAR FOOTER */}
 
         <div className="border-t border-white/5 p-5">
+
           <p className="text-xs font-semibold text-khaki">
             TARGET 2027
           </p>
@@ -101,8 +145,11 @@ export default function Sidebar({
           <p className="text-[11px] text-muted mt-2 leading-relaxed">
             One Mission. One Dream. One Uniform.
           </p>
+
         </div>
+
       </aside>
+
     </>
   );
 }

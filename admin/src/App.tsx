@@ -1,3 +1,4 @@
+
 import {
   createBrowserRouter,
   RouterProvider,
@@ -5,14 +6,33 @@ import {
   Outlet,
 } from "react-router-dom";
 
-import AuthProvider from
-  "./context/AuthProvider";
+// ========================================
+// CONTEXT PROVIDERS
+// ========================================
+
+import AuthProvider from "./context/AuthProvider";
+
+import PlatformSettingsProvider from
+  "./context/PlatformSettingsProvider";
+
+// ========================================
+// AUTHENTICATION
+// ========================================
 
 import ProtectedRoute from
   "./components/auth/ProtectedRoute";
 
-import AdminLayout from
-  "./layouts/AdminLayout";
+// ========================================
+// LAYOUTS
+// ========================================
+
+import AdminLayout from "./layouts/AdminLayout";
+
+import SettingsLayout from "./layouts/SettingsLayout";
+
+// ========================================
+// PAGES
+// ========================================
 
 import Login from "./pages/Login";
 
@@ -22,28 +42,40 @@ import Subjects from "./pages/Subjects";
 
 import Topics from "./pages/Topics";
 
-import LessonStudio from
-  "./pages/LessonStudio";
+import LessonStudio from "./pages/LessonStudio";
 
-import LessonEditor from
-  "./pages/LessonEditor";
+import LessonEditor from "./pages/LessonEditor";
 
-import Verification from
-  "./pages/Verification";
+import Verification from "./pages/Verification";
 
-import ContentReview from
-  "./pages/ContentReview";
+import ContentReview from "./pages/ContentReview";
 
-import PendingPage from
-  "./pages/PendingPage";
+import MithraAI from "./pages/MithraAI";
+
+import SourceLibrary from "./pages/SourceLibrary";
+
+import BulkImport from "./pages/BulkImport";
+
+import PendingPage from "./pages/PendingPage";
+
+// ========================================
+// SETTINGS
+// ========================================
+
+import GeneralSettings from
+  "./pages/settings/GeneralSettings";
+
+import SettingsPending from
+  "./components/settings/SettingsPending";
+
+// ========================================
+// NAVIGATION CONFIGURATION
+// ========================================
 
 import {
   adminNavigation,
 } from "./config/navigation";
 
-import MithraAI from "./pages/MithraAI";
-import SourceLibrary from "./pages/SourceLibrary";
-import BulkImport from "./pages/BulkImport";
 // ========================================
 // ROOT LAYOUT
 // ========================================
@@ -51,12 +83,26 @@ import BulkImport from "./pages/BulkImport";
 function RootLayout() {
   return (
     <AuthProvider>
-
       <Outlet />
-
     </AuthProvider>
   );
 }
+
+// ========================================
+// IMPLEMENTED ROUTES
+// ========================================
+
+const implementedRoutes = [
+  "/",
+  "/subjects",
+  "/topics",
+  "/lessons",
+  "/verification",
+  "/mithra",
+  "/sources",
+  "/bulk-import",
+  "/settings",
+];
 
 // ========================================
 // ROUTER
@@ -67,10 +113,18 @@ const router = createBrowserRouter([
     element: <RootLayout />,
 
     children: [
+      // ========================================
+      // PUBLIC ROUTES
+      // ========================================
+
       {
         path: "/login",
         element: <Login />,
       },
+
+      // ========================================
+      // PROTECTED ADMIN ROUTES
+      // ========================================
 
       {
         element: <ProtectedRoute />,
@@ -80,20 +134,36 @@ const router = createBrowserRouter([
             element: <AdminLayout />,
 
             children: [
+              // ========================================
+              // COMMAND CENTRE
+              // ========================================
+
               {
                 index: true,
                 element: <Dashboard />,
               },
+
+              // ========================================
+              // SUBJECT MANAGEMENT
+              // ========================================
 
               {
                 path: "subjects",
                 element: <Subjects />,
               },
 
+              // ========================================
+              // TOPIC MANAGEMENT
+              // ========================================
+
               {
                 path: "topics",
                 element: <Topics />,
               },
+
+              // ========================================
+              // LESSON STUDIO
+              // ========================================
 
               {
                 path: "lessons",
@@ -106,7 +176,7 @@ const router = createBrowserRouter([
               },
 
               // ========================================
-              // VERIFICATION MODULE
+              // CONTENT VERIFICATION
               // ========================================
 
               {
@@ -118,17 +188,125 @@ const router = createBrowserRouter([
                 path: "verification/:topicId",
                 element: <ContentReview />,
               },
+
+              // ========================================
+              // MITHRA AI
+              // ========================================
+
               {
                 path: "mithra",
                 element: <MithraAI />,
               },
+
+              // ========================================
+              // SOURCE LIBRARY
+              // ========================================
+
               {
                 path: "sources",
                 element: <SourceLibrary />,
               },
+
+              // ========================================
+              // BULK IMPORT
+              // ========================================
+
               {
                 path: "bulk-import",
                 element: <BulkImport />,
+              },
+
+              // ========================================
+              // SYSTEM SETTINGS
+              // ========================================
+
+              {
+                path: "settings",
+
+                element: <SettingsLayout />,
+
+                children: [
+                  {
+                    index: true,
+
+                    element: (
+                      <Navigate
+                        to="general"
+                        replace
+                      />
+                    ),
+                  },
+
+                  // GENERAL SETTINGS
+
+                  {
+                    path: "general",
+                    element: <GeneralSettings />,
+                  },
+
+                  // ADMIN ACCOUNT SETTINGS
+
+                  {
+                    path: "admin-account",
+                    element: <SettingsPending />,
+                  },
+
+                  // STUDENT ACCOUNT MANAGEMENT
+
+                  {
+                    path: "student-account",
+                    element: <SettingsPending />,
+                  },
+
+                  // MISSION CONFIGURATION
+
+                  {
+                    path: "mission",
+                    element: <SettingsPending />,
+                  },
+
+                  // LEARNING SETTINGS
+
+                  {
+                    path: "learning",
+                    element: <SettingsPending />,
+                  },
+
+                  // MITHRA AI CONFIGURATION
+
+                  {
+                    path: "mithra",
+                    element: <SettingsPending />,
+                  },
+
+                  // SECURITY SETTINGS
+
+                  {
+                    path: "security",
+                    element: <SettingsPending />,
+                  },
+
+                  // DATA MANAGEMENT
+
+                  {
+                    path: "data",
+                    element: <SettingsPending />,
+                  },
+
+                  // ACTIVITY & AUDIT LOGS
+
+                  {
+                    path: "audit",
+                    element: <SettingsPending />,
+                  },
+
+                  // SYSTEM HEALTH
+
+                  {
+                    path: "health",
+                    element: <SettingsPending />,
+                  },
+                ],
               },
 
               // ========================================
@@ -138,23 +316,25 @@ const router = createBrowserRouter([
               ...adminNavigation
                 .filter(
                   (item) =>
-                    ![
-                      "/",
-                      "/subjects",
-                      "/topics",
-                      "/lessons",
-                      "/verification",
-                      "/mithra",
-                      "/sources",
-                    ].includes(item.path)
+                    !implementedRoutes.includes(
+                      item.path
+                    )
                 )
                 .map((item) => ({
-                  path: item.path.replace(/^\//, ""),
-                  element: <PendingPage title={item.name} />,
+                  path: item.path.replace(
+                    /^\//,
+                    ""
+                  ),
+
+                  element: (
+                    <PendingPage
+                      title={item.name}
+                    />
+                  ),
                 })),
 
               // ========================================
-              // FALLBACK
+              // FALLBACK ROUTE
               // ========================================
 
               {
@@ -175,8 +355,14 @@ const router = createBrowserRouter([
   },
 ]);
 
+// ========================================
+// APPLICATION ROOT
+// ========================================
+
 export default function App() {
   return (
-    <RouterProvider router={router} />
+    <PlatformSettingsProvider>
+      <RouterProvider router={router} />
+    </PlatformSettingsProvider>
   );
 }

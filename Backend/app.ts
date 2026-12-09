@@ -26,6 +26,9 @@ import adminContentRoutes from "./src/routes/adminContentRoutes.js";
 import aiRoutes from "./src/routes/aiRoutes.js";
 import sourceRoutes from "./src/routes/sourceRoutes.js";
 import bulkImportRoutes from "./src/routes/bulkImportRoutes.js";
+import platformSettingsRoutes from "./src/routes/platformSettingsRoutes.js";
+import publicPlatformRoutes from "./src/routes/publicPlatformRoutes.js";
+import adminAccountRoutes from "./src/routes/adminAccountRoutes.js";
 // ========================================
 // EXPRESS APPLICATION
 // ========================================
@@ -215,6 +218,24 @@ app.use(
   bulkImportRoutes
 );
 
+app.use(
+  "/api/v1/admin/settings",
+  platformSettingsRoutes
+);
+
+app.use(
+  "/api/v1/platform",
+  publicPlatformRoutes
+);
+
+// ========================================
+// ADMIN ACCOUNT ROUTES
+// ========================================
+
+app.use(
+  "/api/v1/admin/account",
+  adminAccountRoutes
+);
 // ========================================
 // ERROR HANDLING
 // ========================================

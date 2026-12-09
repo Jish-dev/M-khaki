@@ -8,7 +8,6 @@ import {
 import {
   AlertTriangle,
   Archive,
-  BookOpen,
   BrainCircuit,
   CheckCircle2,
   ChevronLeft,

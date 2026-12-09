@@ -43,7 +43,13 @@ import type {
   ImportPreviewRow,
 } from "../../types/bulkImport";
 
+import { isRowApproved, getApprovalSummary } from "../../utils/importApproval";
+
 interface Props {
+  comparisonApprovals: ComparisonApproval[];
+  reviewToken: symbol;
+  onApproveReplacement: (approval: ComparisonApproval, token: symbol) => boolean;
+  onRevokeApproval: (row: number) => void;
   document: ImportDocument;
   preview: ImportPreviewData;
   mode: ImportMode;
@@ -132,6 +138,10 @@ export default function ImportPreview({
   onRefresh,
   onBack,
   onImport,
+  comparisonApprovals,
+  reviewToken,
+  onApproveReplacement,
+  onRevokeApproval,
 }: Props) {
   const [query, setQuery] =
     useState("");
@@ -142,29 +152,13 @@ export default function ImportPreview({
   const [expandedRows, setExpandedRows] =
     useState<number[]>([]);
 
-  const [reviewSession, setReviewSession] = useState(() => ({
-    document,
-    preview,
-    mode,
-    comparisonRow: null as ImportPreviewRow | null,
-    approvals: [] as ComparisonApproval[],
-  }));
+  const [comparisonSession, setComparisonSession] = useState<{
+    row: ImportPreviewRow;
+    token: symbol;
+  } | null>(null);
 
-  // Reset reviews whenever the input or validation session changes.
-  if (reviewSession.document !== document ||
-      reviewSession.preview !== preview ||
-      reviewSession.mode !== mode) {
-    setReviewSession({ document, preview, mode, comparisonRow: null, approvals: [] });
-  }
-
-  const sessionMatches = reviewSession.document === document &&
-    reviewSession.preview === preview && reviewSession.mode === mode;
-  const comparisonRow = sessionMatches ? reviewSession.comparisonRow : null;
-  const comparisonApprovals = sessionMatches ? reviewSession.approvals : [];
-
-  function resetReviews() {
-    setReviewSession({ document, preview, mode, comparisonRow: null, approvals: [] });
-  }
+  const comparisonRow = comparisonSession?.token === reviewToken
+    ? comparisonSession.row : null;
 
   const filteredRows = useMemo(() => {
     const search =
@@ -240,46 +234,34 @@ export default function ImportPreview({
 
 
   function isComparisonApproved(row: ImportPreviewRow): boolean {
-    return comparisonApprovals.some((approval) =>
-      approval.row === row.row &&
-      approval.topicId === row.topicId &&
-      approval.expectedUpdatedAt === row.updatedAt
-    );
+    return isRowApproved(row, comparisonApprovals);
   }
 
   function openComparison(row: ImportPreviewRow) {
-    if (busy || executionUncertain || row.status !== "conflict" ||
-        !row.topicId || !row.updatedAt) return;
-    setReviewSession((current) => ({ ...current, comparisonRow: row }));
+    if (busy || executionUncertain || mode !== "replace" ||
+        row.status !== "conflict" || !row.topicId || !row.updatedAt) return;
+    setComparisonSession({ row, token: reviewToken });
   }
 
   function closeComparison() {
-    setReviewSession((current) => ({ ...current, comparisonRow: null }));
+    setComparisonSession(null);
   }
 
   function handleComparisonApproval(approval: ComparisonApproval) {
-    if (!sessionMatches || busy || executionUncertain || !comparisonRow ||
+    if (busy || executionUncertain || !comparisonRow || !comparisonSession ||
         approval.row !== comparisonRow.row ||
         approval.topicId !== comparisonRow.topicId ||
         approval.expectedUpdatedAt !== comparisonRow.updatedAt) return;
-    setReviewSession((current) => ({
-      ...current,
-      comparisonRow: null,
-      approvals: [...current.approvals.filter((item) => item.row !== approval.row), approval],
-    }));
+    if (onApproveReplacement(approval, comparisonSession.token)) closeComparison();
   }
 
   function revokeComparisonApproval(rowNumber: number) {
-    setReviewSession((current) => ({
-      ...current,
-      approvals: current.approvals.filter((item) => item.row !== rowNumber),
-    }));
+    if (!busy) onRevokeApproval(rowNumber);
   }
 
-  const selectedConflicts = preview.rows.filter((row) =>
-    mode === "replace" && row.status === "conflict" && selectedRows.includes(row.row)
-  );
-  const pendingConflictReviews = selectedConflicts.filter((row) => !isComparisonApproved(row)).length;
+  const pendingConflictReviews = getApprovalSummary(
+    preview.rows, selectedRows, mode, comparisonApprovals
+  ).pending;
   const reviewedConflictCount = preview.rows.filter((row) =>
     row.status === "conflict" && isComparisonApproved(row)
   ).length;
@@ -342,7 +324,7 @@ export default function ImportPreview({
             <button
               type="button"
               disabled={busy}
-              onClick={() => { resetReviews(); onRefresh(); }}
+              onClick={() => { closeComparison(); onRefresh(); }}
               className="inline-flex items-center gap-2 rounded-lg border border-khaki/15 px-3 py-2 text-xs text-khaki hover:bg-military disabled:opacity-40"
             >
               <RefreshCw size={15} />
@@ -580,7 +562,7 @@ export default function ImportPreview({
                             Review the differences between the existing draft and incoming lesson content.
                           </p>
                           <div className="flex flex-wrap gap-2">
-                            <button type="button" disabled={busy || executionUncertain || !row.topicId || !row.updatedAt}
+                            <button type="button" disabled={busy || executionUncertain || mode !== "replace" || !row.topicId || !row.updatedAt}
                               onClick={() => openComparison(row)}
                               className="inline-flex items-center justify-center gap-2 rounded-lg border border-khaki/20 bg-military/30 px-3 py-2.5 text-xs font-medium text-khaki transition hover:bg-military disabled:opacity-40">
                               <GitCompareArrows size={15} />
@@ -784,7 +766,7 @@ export default function ImportPreview({
                     checked={mode === item.value}
                     disabled={busy}
                     onChange={() => {
-                      resetReviews();
+                      closeComparison();
                       onModeChange(item.value);
                     }}
                     className="size-4 accent-khaki"
@@ -923,7 +905,7 @@ export default function ImportPreview({
             <button
               type="button"
               disabled={busy}
-              onClick={() => { resetReviews(); onBack(); }}
+              onClick={() => { closeComparison(); onBack(); }}
               className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-khaki/15 px-4 py-3 text-xs text-muted hover:bg-military disabled:opacity-40"
             >
               <ArrowLeft size={15} />

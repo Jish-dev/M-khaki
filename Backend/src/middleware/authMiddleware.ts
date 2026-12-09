@@ -44,6 +44,10 @@ export const protect = async (
   const authorization =
     req.headers.authorization;
 
+  // ----------------------------------------
+  // VALIDATE AUTHORIZATION HEADER
+  // ----------------------------------------
+
   if (
     !authorization ||
     !authorization.startsWith("Bearer ")
@@ -57,7 +61,21 @@ export const protect = async (
   }
 
   const token = authorization
-    .split(" ")[1];
+    .slice(7)
+    .trim();
+
+  if (!token) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+
+    return;
+  }
+
+  // ----------------------------------------
+  // VALIDATE JWT SECRET
+  // ----------------------------------------
 
   const secret = process.env.JWT_SECRET;
 
@@ -73,6 +91,10 @@ export const protect = async (
 
   let decoded: AuthTokenPayload;
 
+  // ----------------------------------------
+  // VERIFY JWT TOKEN
+  // ----------------------------------------
+
   try {
     const payload = jwt.verify(
       token,
@@ -86,7 +108,19 @@ export const protect = async (
     if (
       typeof payload === "string" ||
       typeof payload.id !== "string" ||
-      !mongoose.isValidObjectId(payload.id)
+      !mongoose.isObjectIdOrHexString(
+        payload.id
+      ) ||
+      !["admin", "student"].includes(
+        payload.role
+      ) ||
+      typeof payload.exp !== "number" ||
+      !Number.isFinite(payload.exp) ||
+      typeof payload.tokenVersion !== "number" ||
+      !Number.isSafeInteger(
+        payload.tokenVersion
+      ) ||
+      payload.tokenVersion < 0
     ) {
       throw new Error("Invalid token");
     }
@@ -101,9 +135,15 @@ export const protect = async (
     return;
   }
 
+  // ----------------------------------------
+  // VALIDATE USER ACCOUNT
+  // ----------------------------------------
+
   try {
     const user = await User.findById(
       decoded.id
+    ).select(
+      "name email role isActive tokenVersion"
     );
 
     if (!user || !user.isActive) {
@@ -114,6 +154,50 @@ export const protect = async (
 
       return;
     }
+
+    // ----------------------------------------
+    // VALIDATE TOKEN VERSION
+    // ----------------------------------------
+
+    const currentTokenVersion =
+      user.tokenVersion ?? 0;
+
+    if (
+      !Number.isSafeInteger(
+        currentTokenVersion
+      ) ||
+      currentTokenVersion < 0 ||
+      decoded.tokenVersion !==
+        currentTokenVersion
+    ) {
+      res.status(401).json({
+        success: false,
+        message:
+          "Your session has expired. Please log in again.",
+        code: "SESSION_REVOKED",
+      });
+
+      return;
+    }
+
+    // ----------------------------------------
+    // VALIDATE ACCOUNT ROLE
+    // ----------------------------------------
+
+    if (decoded.role !== user.role) {
+      res.status(401).json({
+        success: false,
+        message:
+          "Account permissions have changed. Please log in again.",
+        code: "SESSION_REVOKED",
+      });
+
+      return;
+    }
+
+    // ----------------------------------------
+    // ATTACH AUTHENTICATED USER
+    // ----------------------------------------
 
     req.user = {
       id: String(user._id),
@@ -162,8 +246,16 @@ export const authorize = (
   };
 };
 
+// ========================================
+// ADMIN AUTHORIZATION
+// ========================================
+
 export const adminOnly =
   authorize("admin");
+
+// ========================================
+// STUDENT AUTHORIZATION
+// ========================================
 
 export const studentOnly =
   authorize("student");
