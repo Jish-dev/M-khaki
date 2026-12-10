@@ -2,7 +2,7 @@ import "dotenv/config";
 import mongoose from "mongoose";
 
 import app from "./app.js";
-import { connectDB } from "./src/config/db.js";
+import { connectDB } from "./config/db.js";
 
 const PORT = Number(process.env.PORT || 5000);
 
@@ -14,7 +14,7 @@ const startServer = async () => {
 
     await connectDB();
 
-    const server = app.listen(PORT, () => {
+    const server = app.listen(PORT, "0.0.0.0", () => {
       console.log("");
       console.log("=================================");
       console.log("       MISSION KHAKI API");
@@ -48,7 +48,6 @@ const startServer = async () => {
 
     process.once("SIGINT", shutdown);
     process.once("SIGTERM", shutdown);
-
   } catch (error) {
     console.error("Failed to start server:", error);
     process.exit(1);

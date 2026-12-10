@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -11,29 +12,39 @@ import mongoose from "mongoose";
 import {
   notFound,
   errorHandler,
-} from "./src/middleware/errorMiddleware.js";
+} from "./middleware/errorMiddleware.js";
 
 // ========================================
 // ROUTES
 // ========================================
 
-import authRoutes from "./src/routes/authRoutes.js";
-import missionRoutes from "./src/routes/missionRoutes.js";
-import subjectRoutes from "./src/routes/subjectRoutes.js";
-import topicRoutes from "./src/routes/topicRoutes.js";
-import learningRoutes from "./src/routes/learningRoutes.js";
-import adminContentRoutes from "./src/routes/adminContentRoutes.js";
-import aiRoutes from "./src/routes/aiRoutes.js";
-import sourceRoutes from "./src/routes/sourceRoutes.js";
-import bulkImportRoutes from "./src/routes/bulkImportRoutes.js";
-import platformSettingsRoutes from "./src/routes/platformSettingsRoutes.js";
-import publicPlatformRoutes from "./src/routes/publicPlatformRoutes.js";
-import adminAccountRoutes from "./src/routes/adminAccountRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
+import missionRoutes from "./routes/missionRoutes.js";
+import subjectRoutes from "./routes/subjectRoutes.js";
+import topicRoutes from "./routes/topicRoutes.js";
+import learningRoutes from "./routes/learningRoutes.js";
+import adminContentRoutes from "./routes/adminContentRoutes.js";
+import aiRoutes from "./routes/aiRoutes.js";
+import sourceRoutes from "./routes/sourceRoutes.js";
+import bulkImportRoutes from "./routes/bulkImportRoutes.js";
+import platformSettingsRoutes from "./routes/platformSettingsRoutes.js";
+import publicPlatformRoutes from "./routes/publicPlatformRoutes.js";
+import adminAccountRoutes from "./routes/adminAccountRoutes.js";
+
 // ========================================
 // EXPRESS APPLICATION
 // ========================================
 
 const app = express();
+
+// ========================================
+// PROXY CONFIGURATION
+// ========================================
+
+// Render production reverse proxy support
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
 
 // ========================================
 // SECURITY
@@ -121,7 +132,7 @@ const apiLimiter = rateLimit({
 });
 
 app.use("/api", apiLimiter);
-app.use("/api/v1/admin/sources", sourceRoutes);
+
 // ========================================
 // ROOT ROUTE
 // ========================================
@@ -168,10 +179,6 @@ app.use(
   authRoutes
 );
 
-app.use(
-  "/api/v1/admin/ai",
-  aiRoutes
-);
 // ========================================
 // MISSION 150 ROUTES
 // ========================================
@@ -205,7 +212,7 @@ app.use(
 );
 
 // ========================================
-// ADMIN CONTROL ROOM ROUTES
+// ADMIN CONTENT MANAGEMENT
 // ========================================
 
 app.use(
@@ -213,15 +220,45 @@ app.use(
   adminContentRoutes
 );
 
+// ========================================
+// MITHRA AI ROUTES
+// ========================================
+
+app.use(
+  "/api/v1/admin/ai",
+  aiRoutes
+);
+
+// ========================================
+// SOURCE LIBRARY ROUTES
+// ========================================
+
+app.use(
+  "/api/v1/admin/sources",
+  sourceRoutes
+);
+
+// ========================================
+// BULK IMPORT ROUTES
+// ========================================
+
 app.use(
   "/api/v1/admin/import",
   bulkImportRoutes
 );
 
+// ========================================
+// PLATFORM SETTINGS ROUTES
+// ========================================
+
 app.use(
   "/api/v1/admin/settings",
   platformSettingsRoutes
 );
+
+// ========================================
+// PUBLIC PLATFORM ROUTES
+// ========================================
 
 app.use(
   "/api/v1/platform",
@@ -236,6 +273,7 @@ app.use(
   "/api/v1/admin/account",
   adminAccountRoutes
 );
+
 // ========================================
 // ERROR HANDLING
 // ========================================
