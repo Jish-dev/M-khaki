@@ -30,7 +30,7 @@ import bulkImportRoutes from "./routes/bulkImportRoutes.js";
 import platformSettingsRoutes from "./routes/platformSettingsRoutes.js";
 import publicPlatformRoutes from "./routes/publicPlatformRoutes.js";
 import adminAccountRoutes from "./routes/adminAccountRoutes.js";
-
+import studentAccountRoutes from "./routes/studentAccountRoutes.js";
 // ========================================
 // EXPRESS APPLICATION
 // ========================================
@@ -227,6 +227,24 @@ app.use(
 app.use(
   "/api/v1/admin/ai",
   aiRoutes
+);
+
+// ========================================
+// ADMIN ACCOUNT ROUTES
+// ========================================
+
+app.use(
+  "/api/v1/admin/account",
+  adminAccountRoutes
+);
+
+// ========================================
+// STUDENT ACCOUNT MANAGEMENT ROUTES
+// ========================================
+
+app.use(
+  "/api/v1/admin/student-account",
+  studentAccountRoutes
 );
 
 // ========================================
