@@ -47,6 +47,13 @@ import createLearningSettingsRoutes from "./routes/learningSettingsRoutes.js";
 import mithraSettingsRoutes from "./routes/mithraSettingsRoutes.js";
 
 import securitySettingsRoutes from "./routes/securitySettingsRoutes.js";
+import dataManagementRoutes from "./routes/dataManagementRoutes.js";
+import {
+  auditMiddleware,
+} from "./middleware/auditMiddleware.js";
+
+import auditLogRoutes
+  from "./routes/auditLogRoutes.js";
 // ========================================
 // EXPRESS APPLICATION
 // ========================================
@@ -68,7 +75,7 @@ if (process.env.NODE_ENV === "production") {
 // ========================================
 
 app.use(helmet());
-
+app.use(auditMiddleware);
 // ========================================
 // CORS CONFIGURATION
 // ========================================
@@ -275,6 +282,14 @@ app.use(
   adminContentRoutes
 );
 
+// ========================================
+// DATA MANAGEMENT
+// ========================================
+
+app.use(
+  "/api/v1/admin/settings/data",
+  dataManagementRoutes
+);
 
 // ========================================
 // MITHRA AI CONFIGURATION
@@ -314,6 +329,10 @@ app.use(
   securitySettingsRoutes
 );
 
+app.use(
+  "/api/v1/admin/settings/audit",
+  auditLogRoutes
+);
 // ========================================
 // STUDENT ACCOUNT MANAGEMENT ROUTES
 // ========================================

@@ -65,6 +65,8 @@ import MithraSettings from "./pages/settings/MithraSettings";
 import SettingsPending from "./components/settings/SettingsPending";
 import LearningSettings from "./pages/settings/LearningSettings";
 import SecuritySettings from "./pages/settings/SecuritySettings";
+import DataManagement from "./pages/settings/DataManagement";
+import AuditLogs from "./pages/settings/AuditLogs";
 // ========================================
 // NAVIGATION CONFIGURATION
 // ========================================
@@ -202,16 +204,16 @@ const settingsRoutes = [
   // ----------------------------------------
 
   {
-  path: "security",
-  element: <SecuritySettings />,
-},
+    path: "security",
+    element: <SecuritySettings />,
+  },
   {
     path: "data",
-    element: <SettingsPending />,
+    element: <DataManagement />,
   },
   {
     path: "audit",
-    element: <SettingsPending />,
+    element: <AuditLogs />,
   },
   {
     path: "health",

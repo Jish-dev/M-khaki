@@ -31,6 +31,8 @@ const CUSTOM_HEADER_ROUTES = new Set([
   "/settings/learning",
   "/settings/mithra",
   "/settings/security",
+  "/settings/data",
+  "/settings/audit",
 ]);
 // ========================================
 // SETTINGS LAYOUT

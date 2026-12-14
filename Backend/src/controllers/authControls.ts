@@ -197,6 +197,15 @@ export const login = async (
       tokenVersion
     );
 
+    // ========================================
+    // AUDIT ACTOR
+    // ========================================
+
+    res.locals.auditActor = {
+      id: String(authenticatedUser._id),
+      role: authenticatedUser.role,
+    };
+
     // ----------------------------------------
     // LOGIN RESPONSE
     // ----------------------------------------
