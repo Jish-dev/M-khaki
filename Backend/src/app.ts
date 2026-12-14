@@ -54,6 +54,9 @@ import {
 
 import auditLogRoutes
   from "./routes/auditLogRoutes.js";
+
+import systemHealthRoutes
+  from "./routes/systemHealthRoutes.js";
 // ========================================
 // EXPRESS APPLICATION
 // ========================================
@@ -82,10 +85,10 @@ app.use(auditMiddleware);
 
 const allowedOrigins = [
   process.env.CLIENT_URL ||
-    "http://localhost:5173",
+  "http://localhost:5173",
 
   process.env.ADMIN_URL ||
-    "http://localhost:5174",
+  "http://localhost:5174",
 ];
 
 app.use(
@@ -191,6 +194,15 @@ app.get("/", (_req, res) => {
     status: "Operational",
   });
 });
+
+// ========================================
+// SYSTEM HEALTH
+// ========================================
+
+app.use(
+  "/api/v1/admin/settings/health",
+  systemHealthRoutes
+);
 
 // ========================================
 // HEALTH CHECK

@@ -67,6 +67,7 @@ import LearningSettings from "./pages/settings/LearningSettings";
 import SecuritySettings from "./pages/settings/SecuritySettings";
 import DataManagement from "./pages/settings/DataManagement";
 import AuditLogs from "./pages/settings/AuditLogs";
+import SystemHealth from "./pages/settings/SystemHealth";
 // ========================================
 // NAVIGATION CONFIGURATION
 // ========================================
@@ -217,7 +218,7 @@ const settingsRoutes = [
   },
   {
     path: "health",
-    element: <SettingsPending />,
+    element: <SystemHealth />,
   },
 ];
 
