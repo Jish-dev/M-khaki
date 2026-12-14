@@ -1,5 +1,5 @@
 import mongoose, {
-  type FilterQuery,
+  type QueryFilter,
 } from "mongoose";
 
 import { z } from "zod";
@@ -106,8 +106,8 @@ function escapeRegex(value: string) {
 
 function buildFilter(
   query: AuditQuery
-): FilterQuery<IAuditLog> {
-  const filter: FilterQuery<IAuditLog> = {};
+): QueryFilter<IAuditLog> {
+  const filter: QueryFilter<IAuditLog> = {};
 
   if (query.category) {
     filter.category = query.category;
