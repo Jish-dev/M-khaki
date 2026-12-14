@@ -62,6 +62,7 @@ import AccountSettings from "./pages/settings/AccountSettings";
 import StudentAccountSettings from "./pages/settings/StudentAccountSettings";
 import MissionSettings from "./pages/settings/MissionSettings";
 import MithraSettings from "./pages/settings/MithraSettings";
+import SettingsPending from "./components/settings/SettingsPending";
 import LearningSettings from "./pages/settings/LearningSettings";
 import SecuritySettings from "./pages/settings/SecuritySettings";
 import DataManagement from "./pages/settings/DataManagement";
@@ -180,7 +181,7 @@ const settingsRoutes = [
   },
   {
     path: "student-account",
-    element: <StudentAccountSettings />,
+    element: <SettingsPending />,
   },
 
   // ----------------------------------------
