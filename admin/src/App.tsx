@@ -202,9 +202,9 @@ const settingsRoutes = [
   // ----------------------------------------
 
   {
-    path: "security",
-    element: <SettingsPending />,
-  },
+  path: "security",
+  element: <SecuritySettings />,
+},
   {
     path: "data",
     element: <SettingsPending />,
