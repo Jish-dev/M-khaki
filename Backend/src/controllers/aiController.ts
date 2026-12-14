@@ -34,14 +34,15 @@ import type {
 // AI STATUS
 // ========================================
 
-export const getAIStatus = (
+
+export const getAIStatus = async (
   _req: Request,
   res: Response
 ) => {
   try {
-    const config = getAIConfig();
+    const config = await getAIConfig();
 
-    res.json({
+    return res.json({
       success: true,
 
       data: {
@@ -50,9 +51,8 @@ export const getAIStatus = (
         model: config.model,
       },
     });
-
   } catch {
-    res.json({
+    return res.json({
       success: true,
 
       data: {
@@ -63,6 +63,7 @@ export const getAIStatus = (
     });
   }
 };
+
 
 // ========================================
 // GENERATE LESSON

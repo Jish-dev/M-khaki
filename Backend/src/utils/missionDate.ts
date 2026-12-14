@@ -1,21 +1,121 @@
+
 import {
   STUDY_CONFIG,
 } from "../config/studyConfig.js";
 
+import type {
+  MissionCalendar,
+  MissionCalendarConfig,
+} from "../models/missionCalendar.js";
+
+// ========================================
+// CONSTANTS
+// ========================================
+
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+const MISSION_TIMEZONE =
+  "Asia/Kolkata";
+
+// ========================================
+// EXISTING MISSION CONFIGURATION
+// ========================================
+
+const DEFAULT_CALENDAR_CONFIG:
+  Readonly<MissionCalendarConfig> =
+    Object.freeze({
+      startDate:
+        STUDY_CONFIG.startDate,
+
+      totalDays:
+        STUDY_CONFIG.totalDays,
+    });
+
+// ========================================
+// DATE VALIDATION
+// ========================================
+
+export const isValidMissionDate = (
+  value: string
+): boolean => {
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(value)
+  ) {
+    return false;
+  }
+
+  const date = new Date(
+    `${value}T00:00:00.000Z`
+  );
+
+  if (
+    Number.isNaN(date.getTime())
+  ) {
+    return false;
+  }
+
+  return (
+    date.toISOString().slice(0, 10) ===
+    value
+  );
+};
+
+// ========================================
+// CONFIGURATION VALIDATION
+// ========================================
+
+const validateCalendarConfig = (
+  config: MissionCalendarConfig
+): void => {
+  if (
+    !isValidMissionDate(
+      config.startDate
+    )
+  ) {
+    throw new Error(
+      "Invalid mission start date"
+    );
+  }
+
+  if (
+    !Number.isSafeInteger(
+      config.totalDays
+    ) ||
+    config.totalDays < 1
+  ) {
+    throw new Error(
+      "Invalid mission duration"
+    );
+  }
+};
+
+// ========================================
+// IST DATE STRING
+// ========================================
 
 export const getISTDateString = (
   date: Date = new Date()
 ): string => {
-  const parts = new Intl.DateTimeFormat(
-    "en-GB",
-    {
-      timeZone: "Asia/Kolkata",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }
-  ).formatToParts(date);
+  if (
+    Number.isNaN(date.getTime())
+  ) {
+    throw new Error("Invalid date");
+  }
+
+  const parts =
+    new Intl.DateTimeFormat(
+      "en-GB",
+      {
+        timeZone:
+          MISSION_TIMEZONE,
+
+        year: "numeric",
+
+        month: "2-digit",
+
+        day: "2-digit",
+      }
+    ).formatToParts(date);
 
   const year = parts.find(
     (part) => part.type === "year"
@@ -29,16 +129,127 @@ export const getISTDateString = (
     (part) => part.type === "day"
   )?.value;
 
+  if (!year || !month || !day) {
+    throw new Error(
+      "Unable to format mission date"
+    );
+  }
+
   return `${year}-${month}-${day}`;
 };
 
+// ========================================
+// ADD CALENDAR DAYS
+// ========================================
+
+export const addMissionDays = (
+  startDate: string,
+  days: number
+): string => {
+  if (
+    !isValidMissionDate(startDate)
+  ) {
+    throw new Error(
+      "Invalid mission date"
+    );
+  }
+
+  if (
+    !Number.isSafeInteger(days)
+  ) {
+    throw new Error(
+      "Invalid number of days"
+    );
+  }
+
+  const date = new Date(
+    `${startDate}T00:00:00.000Z`
+  );
+
+  date.setUTCDate(
+    date.getUTCDate() + days
+  );
+
+  if (
+    Number.isNaN(date.getTime())
+  ) {
+    throw new Error(
+      "Mission date exceeds supported range"
+    );
+  }
+
+  const result =
+    date.toISOString().slice(0, 10);
+
+  if (!isValidMissionDate(result)) {
+    throw new Error(
+      "Mission date exceeds supported range"
+    );
+  }
+
+  return result;
+};
+
+// ========================================
+// MISSION END DATE
+// ========================================
+
+export const getMissionEndDate = (
+  config: MissionCalendarConfig =
+    DEFAULT_CALENDAR_CONFIG
+): string => {
+  validateCalendarConfig(config);
+
+  return addMissionDays(
+    config.startDate,
+    config.totalDays - 1
+  );
+};
+
+// ========================================
+// SPECIFIC MISSION DAY DATE
+// ========================================
+
+export const getMissionDateForDay = (
+  day: number,
+  config: MissionCalendarConfig =
+    DEFAULT_CALENDAR_CONFIG
+): string => {
+  validateCalendarConfig(config);
+
+  if (
+    !Number.isInteger(day) ||
+    day < 1 ||
+    day > config.totalDays
+  ) {
+    throw new Error(
+      `Mission day must be between 1 and ${config.totalDays}`
+    );
+  }
+
+  return addMissionDays(
+    config.startDate,
+    day - 1
+  );
+};
+
+// ========================================
+// CURRENT MISSION DAY
+// ========================================
+
 export const getMissionDay = (
-  date: Date = new Date()
+  date: Date = new Date(),
+
+  config: MissionCalendarConfig =
+    DEFAULT_CALENDAR_CONFIG
 ): number => {
-  const today = getISTDateString(date);
+  validateCalendarConfig(config);
+
+  const today =
+    getISTDateString(date);
 
   const startTime = Date.parse(
-    `${STUDY_CONFIG.startDate}T00:00:00Z`
+    `${config.startDate}T00:00:00Z`
   );
 
   const currentTime = Date.parse(
@@ -47,21 +258,35 @@ export const getMissionDay = (
 
   return (
     Math.floor(
-      (currentTime - startTime) / DAY_MS
+      (currentTime - startTime) /
+        DAY_MS
     ) + 1
   );
 };
 
+// ========================================
+// COMPLETE MISSION CALENDAR
+// ========================================
+
 export const getMissionCalendar = (
-  date: Date = new Date()
-) => {
-  const missionDay = getMissionDay(date);
+  date: Date = new Date(),
 
-  const totalDays = STUDY_CONFIG.totalDays;
+  config: MissionCalendarConfig =
+    DEFAULT_CALENDAR_CONFIG
+): MissionCalendar => {
+  validateCalendarConfig(config);
 
-  const hasStarted = missionDay >= 1;
+  const missionDay =
+    getMissionDay(date, config);
 
-  const hasEnded = missionDay > totalDays;
+  const totalDays =
+    config.totalDays;
+
+  const hasStarted =
+    missionDay >= 1;
+
+  const hasEnded =
+    missionDay > totalDays;
 
   const currentDay = Math.min(
     Math.max(missionDay, 1),
@@ -76,22 +301,13 @@ export const getMissionCalendar = (
   const remainingDays =
     totalDays - elapsedDays;
 
-  const endDate = new Date(
-    `${STUDY_CONFIG.startDate}T00:00:00Z`
-  );
-
-  endDate.setUTCDate(
-    endDate.getUTCDate() + totalDays - 1
-  );
-
   return {
     today: getISTDateString(date),
 
-    startDate: STUDY_CONFIG.startDate,
+    startDate: config.startDate,
 
-    endDate: endDate
-      .toISOString()
-      .slice(0, 10),
+    endDate:
+      getMissionEndDate(config),
 
     missionDay,
 

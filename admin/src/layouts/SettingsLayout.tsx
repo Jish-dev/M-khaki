@@ -1,3 +1,4 @@
+
 import {
   Outlet,
   useLocation,
@@ -19,13 +20,42 @@ import {
   settingsItems,
 } from "../config/settingsNavigation";
 
+// ========================================
+// CUSTOM SECTION HEADER ROUTES
+// ========================================
+
+const CUSTOM_HEADER_ROUTES = new Set([
+  "/settings/admin-account",
+
+  "/settings/student-account",
+
+  "/settings/mission",
+
+  "/settings/learning",
+]);
+// ========================================
+// SETTINGS LAYOUT
+// ========================================
+
 export default function SettingsLayout() {
   const location = useLocation();
+
+  // ========================================
+  // NORMALIZE CURRENT PATH
+  // ========================================
+
+  const currentPath =
+    location.pathname.replace(/\/+$/, "") ||
+    "/";
+
+  // ========================================
+  // ACTIVE SETTINGS ITEM
+  // ========================================
 
   const activeItem =
     settingsItems.find(
       (item) =>
-        item.path === location.pathname
+        item.path === currentPath
     ) ?? settingsItems[0];
 
   // ========================================
@@ -33,13 +63,16 @@ export default function SettingsLayout() {
   // ========================================
 
   const hideSectionHeader =
-    location.pathname.replace(/\/+$/, "") ===
-    "/settings/admin-account";
+    CUSTOM_HEADER_ROUTES.has(
+      currentPath
+    );
 
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-6 pb-8">
 
-      {/* PAGE HEADER */}
+      {/* ==================================
+          PAGE HEADER
+      ================================== */}
 
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -89,17 +122,25 @@ export default function SettingsLayout() {
 
       <div className="h-px bg-white/[0.07]" />
 
-      {/* SETTINGS GRID */}
+      {/* ==================================
+          SETTINGS GRID
+      ================================== */}
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[245px_minmax(0,1fr)] xl:grid-cols-[265px_minmax(0,1fr)]">
 
+        {/* SETTINGS SIDEBAR */}
+
         <SettingsSidebar />
+
+        {/* SETTINGS CONTENT */}
 
         <main className="min-w-0 space-y-5">
 
-          {/* SECTION HEADER */}
+          {/* ==============================
+              SECTION HEADER
+          ============================== */}
 
-          {!hideSectionHeader && (
+          {!hideSectionHeader && activeItem && (
             <div>
               <h2 className="font-heading text-3xl font-semibold tracking-wide text-[#F5F1E7]">
                 {activeItem.label}
@@ -111,10 +152,12 @@ export default function SettingsLayout() {
             </div>
           )}
 
-          {/* NESTED SETTINGS PAGE */}
+          {/* ==============================
+              NESTED SETTINGS PAGE
+          ============================== */}
 
           <motion.div
-            key={location.pathname}
+            key={currentPath}
             initial={{
               opacity: 0,
               y: 5,

@@ -39,7 +39,7 @@ export async function generateGeminiJSON(
   systemPrompt: string,
   userPrompt: string
 ) {
-  const config = getAIConfig();
+  const config = await getAIConfig();
 
   const endpoint =
     `https://generativelanguage.googleapis.com` +
@@ -91,7 +91,6 @@ export async function generateGeminiJSON(
     });
 
     if (!response.ok) {
-      const providerError = await response.text();
 
       console.error(
         "========================================"
@@ -102,8 +101,6 @@ export async function generateGeminiJSON(
       console.error("HTTP Status:", response.status);
 
       console.error("Model:", config.model);
-
-      console.error("Provider Response:", providerError);
 
       console.error(
         "========================================"

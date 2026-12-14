@@ -1,3 +1,4 @@
+
 import {
   STUDY_CONFIG,
 } from "../config/studyConfig.js";
@@ -5,6 +6,29 @@ import {
 import {
   STUDY_TOPICS,
 } from "../data/studyTopics.js";
+
+import {
+  getStudyDurationAllocation,
+  isValidDailyStudyTarget,
+} from "../utils/studyDuration.js";
+
+import {
+  getMissionDateForDay,
+  getMissionEndDate,
+} from "../utils/missionDate.js";
+
+import {
+  getPhaseByDay,
+  validateMissionPhases,
+} from "../utils/missionPhase.js";
+
+import type {
+  MissionPhase,
+} from "../types/missionSettings.js";
+
+// ========================================
+// TYPES
+// ========================================
 
 type TaskType =
   | "study"
@@ -33,6 +57,16 @@ interface GeneratedPlan {
   completedAt: null;
   notes: string;
 }
+
+export interface StudyPlanGeneratorOptions {
+  startDate?: string;
+
+  phases?: readonly MissionPhase[];
+}
+
+// ========================================
+// SUBJECT ROTATION GROUPS
+// ========================================
 
 const GROUP_ONE = [
   "history",
@@ -65,296 +99,530 @@ const GROUP_FOUR = [
   "mental-ability",
 ];
 
-export const generateStudyPlans =
-  (): GeneratedPlan[] => {
-    const plans: GeneratedPlan[] = [];
+// ========================================
+// STUDY PLAN GENERATOR
+// ========================================
 
-    const topicCounters: Record<
-      string,
-      number
-    > = {};
+export const generateStudyPlans = (
+  dailyMinutes: number =
+    STUDY_CONFIG.dailyMinutes,
 
-    let learningDay = 0;
+  options: StudyPlanGeneratorOptions = {}
+): GeneratedPlan[] => {
+  // ======================================
+  // VALIDATE DAILY STUDY TARGET
+  // ======================================
 
-    const createTask = (
-      subject: string,
-      topic: string,
-      duration: number,
-      type: TaskType
-    ): StudyTask => ({
+  if (
+    !isValidDailyStudyTarget(
+      dailyMinutes
+    )
+  ) {
+    throw new Error(
+      "Invalid daily study target"
+    );
+  }
+
+  // ======================================
+  // INITIALIZE MISSION CONFIGURATION
+  // ======================================
+
+  const startDate =
+    options.startDate ??
+    STUDY_CONFIG.startDate;
+
+  const totalDays =
+    STUDY_CONFIG.totalDays;
+
+  const phases =
+    validateMissionPhases(
+      options.phases ??
+        STUDY_CONFIG.phases
+    );
+
+  const calendarConfig = {
+    startDate,
+
+    totalDays,
+  };
+
+  // Validate the complete mission
+  // date range before generating plans.
+
+  getMissionEndDate(
+    calendarConfig
+  );
+
+  // ======================================
+  // INITIALIZE GENERATOR STATE
+  // ======================================
+
+  const plans: GeneratedPlan[] = [];
+
+  const topicCounters: Record<
+    string,
+    number
+  > = {};
+
+  let learningDay = 0;
+
+  // ======================================
+  // CREATE STUDY TASK
+  // ======================================
+
+  const createTask = (
+    subject: string,
+    topic: string,
+    duration: number,
+    type: TaskType
+  ): StudyTask => ({
+    subject,
+
+    topic,
+
+    duration,
+
+    type,
+
+    completed: false,
+
+    completedAt: null,
+  });
+
+  // ======================================
+  // GET NEXT SUBJECT TOPIC
+  // ======================================
+
+  const getTopicTask = (
+    subject: string,
+    duration: number,
+    phase: number
+  ): StudyTask => {
+    const topics =
+      STUDY_TOPICS[subject];
+
+    if (!topics?.length) {
+      throw new Error(
+        `Topics missing for ${subject}`
+      );
+    }
+
+    const index =
+      topicCounters[subject] ?? 0;
+
+    const topic =
+      topics[index % topics.length];
+
+    topicCounters[subject] =
+      index + 1;
+
+    const type: TaskType =
+      phase >= 4
+        ? "mcq"
+        : index >= topics.length
+          ? "revision"
+          : "study";
+
+    return createTask(
       subject,
       topic,
       duration,
-      type,
-      completed: false,
-      completedAt: null,
-    });
+      type
+    );
+  };
 
-    const getTopicTask = (
-      subject: string,
-      duration: number,
-      phase: number
-    ): StudyTask => {
-      const topics = STUDY_TOPICS[subject];
+  // ======================================
+  // GENERATE MISSION DAYS
+  // ======================================
 
-      if (!topics?.length) {
-        throw new Error(
-          `Topics missing for ${subject}`
-        );
-      }
+  for (
+    let day = 1;
+    day <= totalDays;
+    day++
+  ) {
+    // ====================================
+    // DYNAMIC MISSION DATE
+    // ====================================
 
-      const index =
-        topicCounters[subject] ?? 0;
-
-      const topic =
-        topics[index % topics.length];
-
-      topicCounters[subject] = index + 1;
-
-      const type: TaskType =
-        phase >= 4
-          ? "mcq"
-          : index >= topics.length
-            ? "revision"
-            : "study";
-
-      return createTask(
-        subject,
-        topic,
-        duration,
-        type
-      );
-    };
-
-    for (
-      let day = 1;
-      day <= STUDY_CONFIG.totalDays;
-      day++
-    ) {
-      // UTC date storage
-      const date = new Date(
-        `${STUDY_CONFIG.startDate}T00:00:00.000Z`
+    const dateString =
+      getMissionDateForDay(
+        day,
+        calendarConfig
       );
 
-      date.setUTCDate(
-        date.getUTCDate() + day - 1
+    const date = new Date(
+      `${dateString}T00:00:00.000Z`
+    );
+
+    // ====================================
+    // DYNAMIC MISSION PHASE
+    // ====================================
+
+    const phase =
+      getPhaseByDay(
+        day,
+        phases
       );
 
-      const phase =
-        STUDY_CONFIG.phases.find(
-          (item) =>
-            day >= item.startDay &&
-            day <= item.endDay
-        );
+    if (!phase) {
+      throw new Error(
+        `Invalid phase for day ${day}`
+      );
+    }
 
-      if (!phase) {
-        throw new Error(
-          `Invalid phase for day ${day}`
-        );
-      }
+    // ====================================
+    // DETERMINE STUDY DAY TYPE
+    // ====================================
 
-      const isMockDay =
-        day % 7 === 0;
+    const isMockDay =
+      day % 7 === 0;
 
-      const tasks: StudyTask[] = [];
+    const dayType = isMockDay
+      ? "weekly-mock"
+      : phase.id === 5
+        ? "final-phase"
+        : "regular";
 
-      let title = `Day ${day}`;
+    // ====================================
+    // DYNAMIC DURATION ALLOCATION
+    // ====================================
 
-      let description: string = phase.nameMl;
+    const allocation =
+      getStudyDurationAllocation(
+        dayType,
+        dailyMinutes
+      );
 
-      // ====================================
-      // WEEKLY MOCK TEST
-      // ====================================
+    const durations =
+      allocation.durations;
 
-      if (isMockDay) {
-        title = `Weekly Mock ${day / 7}`;
+    const tasks: StudyTask[] = [];
 
-        description =
-          "ആഴ്ചയിലെ പഠന വിലയിരുത്തലും ആവർത്തനവും";
+    let title = `Day ${day}`;
 
-        tasks.push(
-          createTask(
-            "mock-test",
-            "ആഴ്ചയിലെ പഠനവിഷയങ്ങളുടെ മോക്ക് ടെസ്റ്റ്",
-            90,
-            "mock"
-          ),
+    let description: string =
+      phase.nameMl;
 
-          createTask(
-            "revision",
-            "തെറ്റിയ ചോദ്യങ്ങളുടെ വിശകലനം",
-            60,
-            "revision"
-          ),
+    // ====================================
+    // WEEKLY MOCK TEST
+    // ====================================
 
-          createTask(
-            "revision",
-            "ബുദ്ധിമുട്ടുള്ള വിഷയങ്ങളുടെ ആവർത്തനം",
-            60,
-            "revision"
-          ),
+    if (isMockDay) {
+      title =
+        `Weekly Mock ${day / 7}`;
 
-          createTask(
-            "current-affairs",
-            "ആഴ്ചയിലെ പ്രധാന വാർത്തകൾ",
-            30,
-            "revision"
-          )
-        );
-      }
+      description =
+        "ആഴ്ചയിലെ പഠന വിലയിരുത്തലും ആവർത്തനവും";
 
-      // ====================================
-      // FINAL PHASE
-      // ====================================
+      tasks.push(
+        createTask(
+          "mock-test",
+          "ആഴ്ചയിലെ പഠനവിഷയങ്ങളുടെ മോക്ക് ടെസ്റ്റ്",
+          durations[0],
+          "mock"
+        ),
 
-      else if (phase.id === 5) {
-        title = `Final Mission — Day ${day}`;
+        createTask(
+          "revision",
+          "തെറ്റിയ ചോദ്യങ്ങളുടെ വിശകലനം",
+          durations[1],
+          "revision"
+        ),
 
-        description =
-          "അന്തിമ പരീക്ഷാ പരിശീലനം";
+        createTask(
+          "revision",
+          "ബുദ്ധിമുട്ടുള്ള വിഷയങ്ങളുടെ ആവർത്തനം",
+          durations[2],
+          "revision"
+        ),
 
-        tasks.push(
-          createTask(
-            "mock-test",
-            "സമ്പൂർണ്ണ പരീക്ഷാ പരിശീലനം",
-            90,
-            "mock"
-          ),
+        createTask(
+          "current-affairs",
+          "ആഴ്ചയിലെ പ്രധാന വാർത്തകൾ",
+          durations[3],
+          "revision"
+        )
+      );
+    }
 
-          createTask(
-            "revision",
-            "മോക്ക് ടെസ്റ്റ് വിശകലനം",
-            60,
-            "revision"
-          ),
+    // ====================================
+    // FINAL PHASE
+    // ====================================
 
-          getTopicTask(
-            GROUP_ONE[
-              learningDay % GROUP_ONE.length
-            ],
-            30,
-            phase.id
-          ),
+    else if (phase.id === 5) {
+      title =
+        `${phase.name} — Day ${day}`;
 
-          getTopicTask(
-            GROUP_TWO[
-              learningDay % GROUP_TWO.length
-            ],
-            30,
-            phase.id
-          ),
+      description =
+        "അന്തിമ പരീക്ഷാ പരിശീലനം";
 
-          createTask(
-            "current-affairs",
-            "പ്രധാന ആനുകാലിക വിഷയങ്ങൾ",
-            30,
-            "revision"
-          )
-        );
+      tasks.push(
+        createTask(
+          "mock-test",
+          "സമ്പൂർണ്ണ പരീക്ഷാ പരിശീലനം",
+          durations[0],
+          "mock"
+        ),
 
-        learningDay++;
-      }
+        createTask(
+          "revision",
+          "മോക്ക് ടെസ്റ്റ് വിശകലനം",
+          durations[1],
+          "revision"
+        ),
 
-      // ====================================
-      // REGULAR STUDY DAYS
-      // ====================================
-
-      else {
-        const subjectOne =
+        getTopicTask(
           GROUP_ONE[
-            learningDay % GROUP_ONE.length
-          ];
+            learningDay %
+              GROUP_ONE.length
+          ],
+          durations[2],
+          phase.id
+        ),
 
-        const subjectTwo =
+        getTopicTask(
           GROUP_TWO[
-            learningDay % GROUP_TWO.length
-          ];
+            learningDay %
+              GROUP_TWO.length
+          ],
+          durations[3],
+          phase.id
+        ),
 
-        const subjectThree =
-          GROUP_THREE[
-            learningDay % GROUP_THREE.length
-          ];
+        createTask(
+          "current-affairs",
+          "പ്രധാന ആനുകാലിക വിഷയങ്ങൾ",
+          durations[4],
+          "revision"
+        )
+      );
 
-        const subjectFour =
-          GROUP_FOUR[
-            learningDay % GROUP_FOUR.length
-          ];
+      learningDay++;
+    }
 
-        tasks.push(
-          getTopicTask(
-            subjectOne,
-            60,
-            phase.id
-          ),
+    // ====================================
+    // REGULAR STUDY DAYS
+    // ====================================
 
-          getTopicTask(
-            subjectTwo,
-            60,
-            phase.id
-          ),
+    else {
+      const subjectOne =
+        GROUP_ONE[
+          learningDay %
+            GROUP_ONE.length
+        ];
 
-          getTopicTask(
-            subjectThree,
-            45,
-            phase.id
-          ),
+      const subjectTwo =
+        GROUP_TWO[
+          learningDay %
+            GROUP_TWO.length
+        ];
 
-          getTopicTask(
-            subjectFour,
-            45,
-            phase.id
-          ),
+      const subjectThree =
+        GROUP_THREE[
+          learningDay %
+            GROUP_THREE.length
+        ];
 
-          createTask(
-            "revision",
-            "മുൻപ് പഠിച്ച വിഷയങ്ങളുടെ ആവർത്തനം",
-            15,
-            "revision"
-          ),
+      const subjectFour =
+        GROUP_FOUR[
+          learningDay %
+            GROUP_FOUR.length
+        ];
 
-          createTask(
-            "current-affairs",
-            "ഇന്നത്തെ പ്രധാന വാർത്തകൾ",
-            15,
-            "study"
-          )
-        );
+      tasks.push(
+        getTopicTask(
+          subjectOne,
+          durations[0],
+          phase.id
+        ),
 
-        learningDay++;
-      }
+        getTopicTask(
+          subjectTwo,
+          durations[1],
+          phase.id
+        ),
 
-      // ====================================
-      // VALIDATE DAILY STUDY TIME
-      // ====================================
+        getTopicTask(
+          subjectThree,
+          durations[2],
+          phase.id
+        ),
 
-      const totalMinutes = tasks.reduce(
+        getTopicTask(
+          subjectFour,
+          durations[3],
+          phase.id
+        ),
+
+        createTask(
+          "revision",
+          "മുൻപ് പഠിച്ച വിഷയങ്ങളുടെ ആവർത്തനം",
+          durations[4],
+          "revision"
+        ),
+
+        createTask(
+          "current-affairs",
+          "ഇന്നത്തെ പ്രധാന വാർത്തകൾ",
+          durations[5],
+          "study"
+        )
+      );
+
+      learningDay++;
+    }
+
+    // ====================================
+    // VALIDATE TASK ALLOCATION
+    // ====================================
+
+    if (
+      tasks.length !==
+      durations.length
+    ) {
+      throw new Error(
+        `Invalid task allocation for day ${day}`
+      );
+    }
+
+    // ====================================
+    // VALIDATE TASK DURATIONS
+    // ====================================
+
+    const hasInvalidDuration =
+      tasks.some(
+        (task) =>
+          !Number.isInteger(
+            task.duration
+          ) ||
+          task.duration < 1
+      );
+
+    if (hasInvalidDuration) {
+      throw new Error(
+        `Invalid task duration for day ${day}`
+      );
+    }
+
+    // ====================================
+    // VALIDATE DAILY STUDY TIME
+    // ====================================
+
+    const totalMinutes =
+      tasks.reduce(
         (total, task) =>
           total + task.duration,
         0
       );
 
-      if (
-        totalMinutes !==
-        STUDY_CONFIG.dailyMinutes
-      ) {
-        throw new Error(
-          `Invalid duration for day ${day}`
-        );
-      }
-
-      plans.push({
-        day,
-        date,
-        phase: phase.id,
-        title,
-        description,
-        targetMinutes: totalMinutes,
-        tasks,
-        status: "pending",
-        completedAt: null,
-        notes: "",
-      });
+    if (
+      totalMinutes !== dailyMinutes
+    ) {
+      throw new Error(
+        `Invalid duration for day ${day}. Expected ${dailyMinutes}, received ${totalMinutes}`
+      );
     }
 
-    return plans;
-  };
+    // ====================================
+    // CREATE DAILY STUDY PLAN
+    // ====================================
+
+    plans.push({
+      day,
+
+      date,
+
+      phase: phase.id,
+
+      title,
+
+      description,
+
+      targetMinutes: dailyMinutes,
+
+      tasks,
+
+      status: "pending",
+
+      completedAt: null,
+
+      notes: "",
+    });
+  }
+
+  // ======================================
+  // VALIDATE COMPLETE MISSION
+  // ======================================
+
+  if (
+    plans.length !== totalDays
+  ) {
+    throw new Error(
+      "Generated mission duration mismatch"
+    );
+  }
+
+  const totalMissionMinutes =
+    plans.reduce(
+      (total, plan) =>
+        total + plan.targetMinutes,
+      0
+    );
+
+  const expectedMissionMinutes =
+    totalDays * dailyMinutes;
+
+  if (
+    totalMissionMinutes !==
+    expectedMissionMinutes
+  ) {
+    throw new Error(
+      "Generated mission study time mismatch"
+    );
+  }
+
+  // ======================================
+  // VALIDATE GENERATED PHASE COVERAGE
+  // ======================================
+
+  for (const phase of phases) {
+    const expectedDays =
+      phase.endDay -
+      phase.startDay +
+      1;
+
+    const phasePlans =
+      plans.filter(
+        (plan) =>
+          plan.phase === phase.id
+      );
+
+    if (
+      phasePlans.length !==
+      expectedDays
+    ) {
+      throw new Error(
+        `Generated duration mismatch for phase ${phase.id}`
+      );
+    }
+
+    const hasInvalidPhaseDay =
+      phasePlans.some(
+        (plan) =>
+          plan.day < phase.startDay ||
+          plan.day > phase.endDay
+      );
+
+    if (hasInvalidPhaseDay) {
+      throw new Error(
+        `Invalid day range for phase ${phase.id}`
+      );
+    }
+  }
+
+  // ======================================
+  // RETURN GENERATED PLANS
+  // ======================================
+
+  return plans;
+};

@@ -1,56 +1,44 @@
-function readInteger(
-  value: string | undefined,
-  fallback: number,
-  min: number,
-  max: number
-): number {
-  const number = Number(value);
 
-  if (!Number.isInteger(number)) {
-    return fallback;
-  }
+import {
+  getMithraSettings,
+  mithraError,
+} from "../services/mithraSettingsService.js";
 
-  return Math.min(max, Math.max(min, number));
-}
+export async function getAIConfig() {
+  const settings = await getMithraSettings();
 
-export function getAIConfig() {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-
-  const model =
-  process.env.GEMINI_MODEL?.trim() ||
-  "gemini-3.8-flash";
-
-  if (!apiKey) {
-    throw Object.assign(
-      new Error("Mithra AI is not configured."),
-      { statusCode: 503 }
+  if (!settings.enabled) {
+    throw mithraError(
+      "Mithra AI is currently disabled.",
+      503
     );
   }
 
-  if (!/^[a-zA-Z0-9._-]+$/.test(model)) {
-    throw Object.assign(
-      new Error("Invalid AI model configuration."),
-      { statusCode: 503 }
+  const apiKey =
+    process.env.GEMINI_API_KEY?.trim();
+
+  if (!apiKey) {
+    throw mithraError(
+      "Mithra AI is not configured.",
+      503
+    );
+  }
+
+  if (
+    !/^[a-zA-Z0-9._-]+$/.test(settings.model)
+  ) {
+    throw mithraError(
+      "Invalid AI model configuration.",
+      503
     );
   }
 
   return {
     provider: "gemini" as const,
     apiKey,
-    model,
-
-    timeout: readInteger(
-      process.env.AI_TIMEOUT_MS,
-      120000,
-      10000,
-      180000
-    ),
-
-    maxOutputTokens: readInteger(
-      process.env.AI_MAX_OUTPUT_TOKENS,
-      16384,
-      2048,
-      32768
-    ),
+    model: settings.model,
+    timeout: settings.timeout,
+    maxOutputTokens: settings.maxOutputTokens,
+    dailyStudentLimit: settings.dailyStudentLimit,
   };
 }
