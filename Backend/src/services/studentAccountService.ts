@@ -12,6 +12,14 @@ import type {
   ResetStudentPasswordInput,
 } from "../validators/studentAccountValidator.js";
 
+import {
+  enforcePasswordPolicy,
+} from "../utils/passwordPolicy.js";
+
+import {
+  SecuritySettingsError,
+} from "./securitySettingsService.js";
+
 // ========================================
 // SERVICE ERROR
 // ========================================
@@ -326,10 +334,10 @@ export async function updateStudentProfile(
 
           ...(isEmailChanged
             ? {
-                $inc: {
-                  tokenVersion: 1,
-                },
-              }
+              $inc: {
+                tokenVersion: 1,
+              },
+            }
             : {}),
         },
         {
@@ -459,6 +467,21 @@ export async function resetStudentPassword(
     adminId,
     input.adminPassword
   );
+
+  try {
+    await enforcePasswordPolicy(
+      input.newPassword
+    );
+  } catch (error) {
+    if (error instanceof SecuritySettingsError) {
+      throw new StudentAccountError(
+        error.message,
+        error.statusCode
+      );
+    }
+
+    throw error;
+  }
 
   const student =
     await findStudentAccount(true);

@@ -26,12 +26,11 @@ import {
 
 const CUSTOM_HEADER_ROUTES = new Set([
   "/settings/admin-account",
-
   "/settings/student-account",
-
   "/settings/mission",
-
   "/settings/learning",
+  "/settings/mithra",
+  "/settings/security",
 ]);
 // ========================================
 // SETTINGS LAYOUT

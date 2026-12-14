@@ -1,82 +1,106 @@
 import { Router } from "express";
+import type { RequestHandler } from "express";
+
 
 import rateLimit from "express-rate-limit";
 
 import {
-  login,
-  getMe,
-} from "../controllers/authControls.js"
+login,
+getMe,
+} from "../controllers/authControls.js";
 
 import {
-  protect,
-  adminOnly,
-  studentOnly,
+protect,
+adminOnly,
+studentOnly,
 } from "../middleware/authMiddleware.js";
+
+import {
+getSecuritySettings,
+} from "../services/securitySettingsService.js";
 
 const router = Router();
 
-// ========================================
-// LOGIN RATE LIMIT
-// ========================================
+let currentLimiter: RequestHandler | null = null;
+let currentWindowMs = 0;
 
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
+const dynamicLoginLimiter: RequestHandler =
+async (req, res, next) => {
+try {
+const settings =
+await getSecuritySettings();
 
-  standardHeaders: true,
-  legacyHeaders: false,
+const windowMs =
+settings.loginWindowMinutes * 60 * 1000;
 
-  skipSuccessfulRequests: true,
+if (
+!currentLimiter ||
+currentWindowMs !== windowMs
+) {
+currentLimiter = rateLimit({
+windowMs,
 
-  message: {
-    success: false,
-    message:
-      "Too many login attempts. Try again later.",
-  },
+limit: async () => {
+const policy =
+await getSecuritySettings();
+
+return policy.maxLoginAttempts;
+},
+
+standardHeaders: true,
+legacyHeaders: false,
+skipSuccessfulRequests: true,
+
+message: {
+success: false,
+message:
+"Too many login attempts. Try again later.",
+},
 });
 
-// ========================================
-// AUTH ROUTES
-// ========================================
+currentWindowMs = windowMs;
+}
+
+await currentLimiter(req, res, next);
+} catch (error) {
+next(error);
+}
+};
 
 router.post(
-  "/login",
-  loginLimiter,
-  login
+"/login",
+dynamicLoginLimiter,
+login
 );
 
 router.get(
-  "/me",
-  protect,
-  getMe
-);
-
-// ========================================
-// ROLE VERIFICATION ROUTES
-// ========================================
-
-router.get(
-  "/admin/check",
-  protect,
-  adminOnly,
-  (_req, res) => {
-    res.json({
-      success: true,
-      message: "Admin access granted",
-    });
-  }
+"/me",
+protect,
+getMe
 );
 
 router.get(
-  "/student/check",
-  protect,
-  studentOnly,
-  (_req, res) => {
-    res.json({
-      success: true,
-      message: "Student access granted",
-    });
-  }
+"/admin/check",
+protect,
+adminOnly,
+(_req, res) => {
+res.json({
+success: true,
+message: "Admin access granted",
+});
+}
+);
+
+router.get(
+"/student/check",
+protect,
+studentOnly,
+(_req, res) => {
+res.json({
+success: true,
+message: "Student access granted",
+});
+}
 );
 
 export default router;

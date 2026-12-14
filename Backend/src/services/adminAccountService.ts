@@ -10,6 +10,14 @@ import type {
   ChangeAdminPasswordInput,
 } from "../validators/adminAccountValidator.js";
 
+import {
+  enforcePasswordPolicy,
+} from "../utils/passwordPolicy.js";
+
+import {
+  SecuritySettingsError,
+} from "./securitySettingsService.js";
+
 // ========================================
 // SERVICE ERROR
 // ========================================
@@ -279,6 +287,20 @@ export async function changeAdminPassword(
     );
   }
 
+  try {
+    await enforcePasswordPolicy(
+      input.newPassword
+    );
+  } catch (error) {
+    if (error instanceof SecuritySettingsError) {
+      throw new AdminAccountError(
+        error.message,
+        error.statusCode
+      );
+    }
+
+    throw error;
+  }
   // ----------------------------------------
   // VERIFY CURRENT PASSWORD
   // ----------------------------------------
@@ -325,7 +347,7 @@ export async function changeAdminPassword(
     ) ||
     currentTokenVersion < 0 ||
     currentTokenVersion >=
-      Number.MAX_SAFE_INTEGER
+    Number.MAX_SAFE_INTEGER
   ) {
     throw new AdminAccountError(
       "Invalid account security configuration.",
@@ -370,21 +392,21 @@ export async function changeAdminPassword(
 
         ...(currentTokenVersion === 0
           ? {
-              $or: [
-                {
-                  tokenVersion: 0,
+            $or: [
+              {
+                tokenVersion: 0,
+              },
+              {
+                tokenVersion: {
+                  $exists: false,
                 },
-                {
-                  tokenVersion: {
-                    $exists: false,
-                  },
-                },
-              ],
-            }
+              },
+            ],
+          }
           : {
-              tokenVersion:
-                currentTokenVersion,
-            }),
+            tokenVersion:
+              currentTokenVersion,
+          }),
       },
       {
         $set: {

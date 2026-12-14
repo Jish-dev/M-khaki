@@ -46,6 +46,7 @@ import createLearningSettingsRoutes from "./routes/learningSettingsRoutes.js";
 
 import mithraSettingsRoutes from "./routes/mithraSettingsRoutes.js";
 
+import securitySettingsRoutes from "./routes/securitySettingsRoutes.js";
 // ========================================
 // EXPRESS APPLICATION
 // ========================================
@@ -302,6 +303,15 @@ app.use(
   "/api/v1/admin/account",
 
   adminAccountRoutes
+);
+
+// ========================================
+// ADMIN SECURITY SETTINGS
+// ========================================
+
+app.use(
+  "/api/v1/admin/settings/security",
+  securitySettingsRoutes
 );
 
 // ========================================

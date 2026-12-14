@@ -153,18 +153,18 @@ export const login = async (
 
           ...(tokenVersion === 0
             ? {
-                $or: [
-                  { tokenVersion: 0 },
-                  {
-                    tokenVersion: {
-                      $exists: false,
-                    },
+              $or: [
+                { tokenVersion: 0 },
+                {
+                  tokenVersion: {
+                    $exists: false,
                   },
-                ],
-              }
+                },
+              ],
+            }
             : {
-                tokenVersion,
-              }),
+              tokenVersion,
+            }),
         },
         {
           $set: {
@@ -191,7 +191,7 @@ export const login = async (
     // GENERATE VERSIONED JWT TOKEN
     // ----------------------------------------
 
-    const token = generateToken(
+    const token = await generateToken(
       String(authenticatedUser._id),
       authenticatedUser.role,
       tokenVersion
